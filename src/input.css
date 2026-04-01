@@ -1,0 +1,137 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* Dán vào cuối file index.css hoặc App.css */
+
+/* Dán đoạn này vào cuối file src/index.css hoặc src/App.css */
+
+/* Keyframe cho hiệu ứng nhấp nháy đỏ-vàng */
+@keyframes red-yellow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0px rgba(255, 0, 0, 0.7); /* Đỏ */
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 12px 6px rgba(255, 0, 0, 0.9); /* Vàng */
+    transform: scale(1.2);
+  }
+}
+
+/* Lớp CSS cho hiệu ứng vòng tròn nhấp nháy */
+.alert-ring-animation::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  animation: red-yellow-pulse 1.5s infinite ease-in-out;
+  z-index: -1;
+}
+
+/* Hiệu ứng ánh sáng xanh lá cây */
+.green-glow {
+  box-shadow: 0 0 8px 4px rgba(0, 255, 0, 0.7);
+}
+
+/* Đảm bảo vị trí tương đối cho phần tử cha chứa pseudo-element */
+.light-wrapper {
+  width: 40px;  /* w-8 tương ứng 32px */
+  height: 40px; /* h-8 tương ứng 32px */
+}
+
+/* Lớp này để đảm bảo ảnh đèn đỏ không nhấp nháy nữa */
+.no-pulse {
+  animation: none !important;
+}
+
+@keyframes awardShow {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) translateX(-50px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+  }
+}
+
+.animate-award-show {
+  animation: awardShow 2s ease-out forwards;
+}
+
+.loader {
+ position: relative;
+ width: 2.5em;
+ height: 2.5em;
+ transform: rotate(165deg);
+}
+
+.loader:before, .loader:after {
+ content: "";
+ position: absolute;
+ top: 50%;
+ left: 50%;
+ display: block;
+ width: 0.5em;
+ height: 0.5em;
+ border-radius: 0.25em;
+ transform: translate(-50%, -50%);
+}
+
+.loader:before {
+ animation: before8 2s infinite;
+}
+
+.loader:after {
+ animation: after6 2s infinite;
+}
+
+@keyframes before8 {
+ 0% {
+  width: 0.5em;
+  box-shadow: 1em -0.5em rgba(225, 20, 98, 0.75), -1em 0.5em rgba(111, 202, 220, 0.75);
+ }
+
+ 35% {
+  width: 2.5em;
+  box-shadow: 0 -0.5em rgba(225, 20, 98, 0.75), 0 0.5em rgba(111, 202, 220, 0.75);
+ }
+
+ 70% {
+  width: 0.5em;
+  box-shadow: -1em -0.5em rgba(225, 20, 98, 0.75), 1em 0.5em rgba(111, 202, 220, 0.75);
+ }
+
+ 100% {
+  box-shadow: 1em -0.5em rgba(225, 20, 98, 0.75), -1em 0.5em rgba(111, 202, 220, 0.75);
+ }
+}
+
+@keyframes after6 {
+ 0% {
+  height: 0.5em;
+  box-shadow: 0.5em 1em rgba(61, 184, 143, 0.75), -0.5em -1em rgba(233, 169, 32, 0.75);
+ }
+
+ 35% {
+  height: 2.5em;
+  box-shadow: 0.5em 0 rgba(61, 184, 143, 0.75), -0.5em 0 rgba(233, 169, 32, 0.75);
+ }
+
+ 70% {
+  height: 0.5em;
+  box-shadow: 0.5em -1em rgba(61, 184, 143, 0.75), -0.5em 1em rgba(233, 169, 32, 0.75);
+ }
+
+ 100% {
+  box-shadow: 0.5em 1em rgba(61, 184, 143, 0.75), -0.5em -1em rgba(233, 169, 32, 0.75);
+ }
+}
+
+.loader {
+ position: absolute;
+ top: calc(50% - 1.25em);
+ left: calc(50% - 1.25em);
+}
