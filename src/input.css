@@ -1,6 +1,10 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@theme {
+  --grid-template-columns-13: repeat(13, minmax(0, 1fr));
+}
 /* Dán vào cuối file index.css hoặc App.css */
 
 /* Dán đoạn này vào cuối file src/index.css hoặc src/App.css */

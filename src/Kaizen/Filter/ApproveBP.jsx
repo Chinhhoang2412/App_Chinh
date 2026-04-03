@@ -53,7 +53,11 @@ const ApproveBP = () => {
   }, [originalData, filterMaNv, filterBoPhan, filterRank]);
 
   const fetchData = async () => {
-    const pb = user?.phong_ban?.toUpperCase();
+    const pb = user?.phong_ban
+      ?.replace(/^Phòng\s*/i, "")
+      ?.toUpperCase()
+      ?.trim();
+
     const filter = [
       ["ngay", ">=", fromDate],
       ["ngay", "<=", toDate],
@@ -61,7 +65,7 @@ const ApproveBP = () => {
       ["tp_duyet", "=", "Duyệt"],
     ];
 
-    const filters = JSON.stringify(filter);
+    const filters = encodeURIComponent(JSON.stringify(filter));
 
     const fields = JSON.stringify([
       "name",

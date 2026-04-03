@@ -13,7 +13,6 @@ const TOKEN = "token 422e900aa1fee43:d0cc88ed0f4c948";
 const SecureImage = ({ path, apiToken }) => {
   const [imgSrc, setImgSrc] = useState(null);
   const [isError, setIsError] = useState(false);
-
   useEffect(() => {
     if (!path) return;
     const fetchImg = async () => {
@@ -62,8 +61,12 @@ export default function KeHoachDanhGiaNoiBo() {
 
   // --- STATE MODAL ĐÁNH GIÁ ---
   const [evalModal, setEvalModal] = useState({
-    isOpen: false, rowIndex: null, day: null, danh_gia: '', van_de: '', anh: null, file: null
+    isOpen: false, rowIndex: null, day: null, danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: null, file: null
   });
+
+  // State mới cho Vị trí / Hạng mục
+  const [viTriOptions, setViTriOptions] = useState([]);
+  const [isLoadingViTri, setIsLoadingViTri] = useState(false);
 
   const [formData, setFormData] = useState({
     bo_phan: '', 
@@ -87,17 +90,50 @@ export default function KeHoachDanhGiaNoiBo() {
   formData.bang_kh.forEach(emp => {
     Object.keys(emp.plannedDays).forEach(dayStr => {
       const data = emp.plannedDays[dayStr];
-      if (data.danh_gia === 'NG') {
+      if (data.danh_gia_tinh_trang === 'NG') {
         ngRecords.push({
           ma_nv: emp.ma_nv,
           ten_nv: emp.ho_va_ten,
           ngay: dayStr,
+          vi_tri: data.vi_tri,
           van_de: data.van_de,
           anh: data.anh
         });
       }
     });
   });
+
+  // --- FETCH DANH SÁCH HẠNG MỤC (VỊ TRÍ) THEO MÃ NV ---
+  const fetchViTriOptions = async (ma_nv) => {
+    setIsLoadingViTri(true);
+    setViTriOptions([]); // Reset option cũ
+    
+    try {
+      const filters = encodeURIComponent(JSON.stringify([["ma_nv", "=", ma_nv]]));
+      const searchRes = await fetch(`https://apps.htmp.vn:444/api/resource/QL nhan vien va hang muc?filters=${filters}&fields=["name"]`, {
+        headers: { 'Authorization': TOKEN }
+      });
+      const searchData = await searchRes.json();
+      
+      if (searchData.data && searchData.data.length > 0) {
+        const docName = searchData.data[0].name;
+        
+        const docRes = await fetch(`https://apps.htmp.vn:444/api/resource/QL nhan vien va hang muc/${docName}`, {
+          headers: { 'Authorization': TOKEN }
+        });
+        const docData = await docRes.json();
+        
+        if (docData.data && docData.data.hang_muc_ql) {
+          const options = docData.data.hang_muc_ql.map(item => item.hang_muc).filter(Boolean);
+          setViTriOptions(options);
+        }
+      }
+    } catch (err) {
+      console.error("Lỗi khi lấy danh sách hạng mục:", err);
+    } finally {
+      setIsLoadingViTri(false);
+    }
+  };
 
   // --- 1. FETCH NHÂN VIÊN ---
   const fetchEmployeesByDept = async (deptName) => {
@@ -124,7 +160,7 @@ export default function KeHoachDanhGiaNoiBo() {
   const handleSelectHistory = async (name) => {
     setIsLoadingList(true);
     setIsPlanningMode(false); 
-    setViewMode('matrix'); // Tự động quay về bảng khi tải dữ liệu mới
+    setViewMode('matrix');
     try {
       const response = await fetch(`${API_URL}/${name}`, { headers: { 'Authorization': TOKEN } });
       const result = await response.json();
@@ -138,10 +174,12 @@ export default function KeHoachDanhGiaNoiBo() {
           const datesForThisEmp = {};
           
           doc.bang_kh.forEach(item => {
-            if (item.ma_nv === emp.ma_nv) {
-              const day = parseInt(item.ngay_kt.split('-')[2]);
+            // Sử dụng ma_nv1 và ngay theo thiết kế mới
+            if (item.ma_nv1 === emp.ma_nv && item.ngay) {
+              const day = parseInt(item.ngay.split('-')[2]);
               datesForThisEmp[day] = {
-                danh_gia: item.danh_gia || '',
+                danh_gia_tinh_trang: item.danh_gia_tinh_trang || '',
+                vi_tri: item.vi_tri || '',
                 van_de: item.van_de || '',
                 anh: item.anh || ''
               };
@@ -163,7 +201,8 @@ export default function KeHoachDanhGiaNoiBo() {
     setViewMode('matrix');
 
     const stored = localStorage.getItem('employee');
-    const unit = unitOverride || (stored ? (JSON.parse(stored).phong_ban || JSON.parse(stored).bo_phan) : '');
+    // Đã sửa: Chỉ lấy bo_phan
+    const unit = unitOverride || (stored ? JSON.parse(stored).bo_phan : '');
     const currentMonth = monthOverride || new Date().getMonth() + 1;
     
     setFormData(prev => ({ ...prev, bo_phan: unit, thang: currentMonth, bang_kh: [] }));
@@ -177,7 +216,8 @@ export default function KeHoachDanhGiaNoiBo() {
     setIsLoadingList(true);
     try {
       const stored = localStorage.getItem('employee');
-      let currentUnit = stored ? (JSON.parse(stored).phong_ban || JSON.parse(stored).bo_phan) : "";
+      // Đã sửa: Chỉ lấy bo_phan
+      let currentUnit = stored ? JSON.parse(stored).bo_phan : "";
 
       const response = await fetch(`${API_URL}?limit_page_length=50&fields=["name","thang","bo_phan"]&order_by=creation desc`, { 
         headers: { 'Authorization': TOKEN } 
@@ -228,35 +268,41 @@ export default function KeHoachDanhGiaNoiBo() {
       if (isPlanned) {
         delete newBangKh[rowIndex].plannedDays[day]; 
       } else {
-        newBangKh[rowIndex].plannedDays[day] = { danh_gia: '', van_de: '', anh: '' }; 
+        newBangKh[rowIndex].plannedDays[day] = { danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: '' }; 
       }
       setFormData(prev => ({ ...prev, bang_kh: newBangKh }));
     } else {
       if (isPlanned) {
         const cellData = row.plannedDays[day];
+        
         setEvalModal({
           isOpen: true,
           rowIndex, day,
-          danh_gia: cellData.danh_gia || '',
+          danh_gia_tinh_trang: cellData.danh_gia_tinh_trang || '',
+          vi_tri: cellData.vi_tri || '',
           van_de: cellData.van_de || '',
           anh: cellData.anh || '',
           file: null
         });
+
+        // Tự động load danh sách hạng mục của nhân viên này
+        fetchViTriOptions(row.ma_nv);
       }
     }
   };
 
   // --- 7. LƯU ĐÁNH GIÁ (TRONG MODAL) ---
   const handleSubmitEvaluation = async () => {
-    if (evalModal.danh_gia === 'NG' && !evalModal.van_de.trim()) {
-      return alert("Vui lòng nhập vấn đề/lý do cho đánh giá NG!");
+    if (evalModal.danh_gia_tinh_trang === 'NG') {
+      if (!evalModal.vi_tri || !evalModal.vi_tri.trim()) return alert("Vui lòng chọn hoặc nhập Vị trí (Hạng mục) vi phạm!");
+      if (!evalModal.van_de.trim()) return alert("Vui lòng nhập vấn đề/lý do cho đánh giá NG!");
     }
 
     setIsSaving(true);
     let finalImageUrl = evalModal.anh;
 
     try {
-      if (evalModal.danh_gia === 'NG' && evalModal.file) {
+      if (evalModal.danh_gia_tinh_trang === 'NG' && evalModal.file) {
         const fd = new FormData(); 
         fd.append("image", evalModal.file);
         
@@ -270,20 +316,22 @@ export default function KeHoachDanhGiaNoiBo() {
         if (!cmRes.ok) throw new Error("Lỗi commit ảnh trên server");
         const cm = await cmRes.json();
         finalImageUrl = cm.imagePath;
-      } else if (evalModal.danh_gia === 'OK') {
+      } else if (evalModal.danh_gia_tinh_trang === 'OK') {
         evalModal.van_de = '';
+        evalModal.vi_tri = '';
         finalImageUrl = '';
       }
 
       const newBangKh = [...formData.bang_kh];
       newBangKh[evalModal.rowIndex].plannedDays[evalModal.day] = {
-        danh_gia: evalModal.danh_gia,
+        danh_gia_tinh_trang: evalModal.danh_gia_tinh_trang,
+        vi_tri: evalModal.vi_tri,
         van_de: evalModal.van_de,
         anh: finalImageUrl
       };
       
       setFormData(prev => ({ ...prev, bang_kh: newBangKh }));
-      setEvalModal({ isOpen: false, rowIndex: null, day: null, danh_gia: '', van_de: '', anh: '', file: null });
+      setEvalModal({ isOpen: false, rowIndex: null, day: null, danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: '', file: null });
       
       await handleSaveData(newBangKh);
 
@@ -305,12 +353,13 @@ export default function KeHoachDanhGiaNoiBo() {
           const data = row.plannedDays[day];
           
           finalBangKh.push({
-            ma_nv: row.ma_nv,
-            ten_nv: row.ho_va_ten,
-            ngay_kt: `${year}-${String(formData.thang).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-            danh_gia: data.danh_gia,
-            van_de: data.van_de, 
-            anh: data.anh
+            ma_nv1: row.ma_nv,
+            ten_nv1: row.ho_va_ten,
+            ngay: `${year}-${String(formData.thang).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+            danh_gia_tinh_trang: data.danh_gia_tinh_trang,
+            vi_tri: data.vi_tri || '',
+            van_de: data.van_de || '', 
+            anh: data.anh || ''
           });
         });
       });
@@ -386,7 +435,7 @@ export default function KeHoachDanhGiaNoiBo() {
                 </button>
             )}
 
-            <div className="w-px h-6 bg-slate-200 mx-1"></div> {/* Đường kẻ phân cách */}
+            <div className="w-px h-6 bg-slate-200 mx-1"></div>
 
             {selectedRecordName && viewMode === 'matrix' && (
                 <button 
@@ -456,10 +505,10 @@ export default function KeHoachDanhGiaNoiBo() {
                         let cellContent = '';
 
                         if (isPlanned) {
-                          if (cellData.danh_gia === 'OK') {
+                          if (cellData.danh_gia_tinh_trang === 'OK') {
                             cellClass = 'bg-green-500 text-white font-black shadow-inner';
                             cellContent = 'OK';
-                          } else if (cellData.danh_gia === 'NG') {
+                          } else if (cellData.danh_gia_tinh_trang === 'NG') {
                             cellClass = 'bg-red-500 text-white font-black shadow-inner';
                             cellContent = 'NG';
                           } else {
@@ -505,7 +554,7 @@ export default function KeHoachDanhGiaNoiBo() {
                       <div className="bg-red-50 border-b border-red-100 p-2 px-3 flex justify-between items-center">
                         <span className="font-black text-xs text-red-700">{item.ten_nv}</span>
                         <span className="bg-red-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full">
-                          NGÀY {item.ngay}
+                          NGÀY {item.ngay.split('-')[2]} {/* Hiển thị ngày */}
                         </span>
                       </div>
                       <div className="p-3 flex gap-3 flex-1">
@@ -517,7 +566,8 @@ export default function KeHoachDanhGiaNoiBo() {
                           )}
                         </div>
                         <div className="flex-1 flex flex-col">
-                          <span className="text-[10px] font-bold text-slate-500 uppercase">Mô tả vấn đề:</span>
+                          <span className="text-[10px] font-bold text-slate-500 uppercase">Vị trí: <span className="text-red-600 normal-case">{item.vi_tri || "Chưa xác định"}</span></span>
+                          <span className="text-[10px] font-bold text-slate-500 uppercase mt-1">Mô tả vấn đề:</span>
                           <div className="mt-1 text-xs text-slate-800 italic bg-slate-50 p-2 rounded border border-slate-100 flex-1">
                             {item.van_de || <span className="text-slate-400">Không có mô tả...</span>}
                           </div>
@@ -555,22 +605,53 @@ export default function KeHoachDanhGiaNoiBo() {
                 <label className="block text-xs font-bold text-slate-600 mb-1">Kết quả đánh giá:</label>
                 <div className="flex gap-2">
                   <button 
-                    onClick={() => setEvalModal(prev => ({...prev, danh_gia: 'OK'}))}
-                    className={`flex-1 py-2 rounded font-black text-xs transition-all ${evalModal.danh_gia === 'OK' ? 'bg-green-600 text-white shadow' : 'bg-slate-100 text-slate-400'}`}
+                    onClick={() => setEvalModal(prev => ({...prev, danh_gia_tinh_trang: 'OK'}))}
+                    className={`flex-1 py-2 rounded font-black text-xs transition-all ${evalModal.danh_gia_tinh_trang === 'OK' ? 'bg-green-600 text-white shadow' : 'bg-slate-100 text-slate-400'}`}
                   >
                     OK
                   </button>
                   <button 
-                    onClick={() => setEvalModal(prev => ({...prev, danh_gia: 'NG'}))}
-                    className={`flex-1 py-2 rounded font-black text-xs transition-all ${evalModal.danh_gia === 'NG' ? 'bg-red-500 text-white shadow' : 'bg-slate-100 text-slate-400'}`}
+                    onClick={() => setEvalModal(prev => ({...prev, danh_gia_tinh_trang: 'NG'}))}
+                    className={`flex-1 py-2 rounded font-black text-xs transition-all ${evalModal.danh_gia_tinh_trang === 'NG' ? 'bg-red-500 text-white shadow' : 'bg-slate-100 text-slate-400'}`}
                   >
                     NG
                   </button>
                 </div>
               </div>
 
-              {evalModal.danh_gia === 'NG' && (
+              {evalModal.danh_gia_tinh_trang === 'NG' && (
                 <div className="space-y-3 animate-fade-in">
+                  
+                  {/* TRƯỜNG VỊ TRÍ (DROPDOWN DYNAMIC) */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Vị trí (Hạng mục) <span className="text-red-500">*</span></label>
+                    
+                    {isLoadingViTri ? (
+                      <div className="w-full border border-slate-200 bg-slate-50 rounded p-2 text-[10px] text-slate-500 italic animate-pulse">
+                        Đang tải danh sách hạng mục của nhân viên...
+                      </div>
+                    ) : viTriOptions.length > 0 ? (
+                      <select 
+                        value={evalModal.vi_tri}
+                        onChange={e => setEvalModal(prev => ({...prev, vi_tri: e.target.value}))}
+                        className="w-full border border-red-200 bg-red-50 rounded p-2 text-xs outline-none focus:border-red-400 font-medium"
+                      >
+                        <option value="">-- Chọn hạng mục vi phạm --</option>
+                        {viTriOptions.map((opt, idx) => (
+                          <option key={idx} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input 
+                        type="text"
+                        value={evalModal.vi_tri}
+                        onChange={e => setEvalModal(prev => ({...prev, vi_tri: e.target.value}))}
+                        className="w-full border border-red-200 bg-red-50 rounded p-2 text-xs outline-none focus:border-red-400"
+                        placeholder="Chưa có danh sách hạng mục tự động, nhập tay..."
+                      />
+                    )}
+                  </div>
+
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Vấn đề / Lý do <span className="text-red-500">*</span></label>
                     <textarea 

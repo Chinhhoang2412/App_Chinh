@@ -41,15 +41,19 @@ const DuyetBP = () => {
   };
 
   const fetchData = async () => {
-    const pb = user?.phong_ban?.toUpperCase();
-    if (!fromDate || !toDate) return;
+    const pb = user?.phong_ban
+      ?.replace(/^Phòng\s*/i, "")
+      ?.toUpperCase()
+      ?.trim();
 
-    const filters = JSON.stringify([
+    const filter = [
       ["ngay", ">=", fromDate],
       ["ngay", "<=", toDate],
       ["phong_ban", "=", pb],
       ["tp_duyet", "in", ["Chờ duyệt", "Trả lại"]],
-    ]);
+    ];
+
+    const filters = encodeURIComponent(JSON.stringify(filter));
 
     const fields = JSON.stringify([
       "name",

@@ -10,7 +10,6 @@ import {
   faGlobe,
   faLightbulb,
   faPhone,
-  faSignOutAlt,
   faStar,
   faTruck,
   faWarehouse,
@@ -22,8 +21,9 @@ import {
   faClipboardCheck,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Card, Typography } from "antd";
 import { Link, useNavigate } from "react-router-dom";
-import axiosClient2 from "../Authentication/axiosClien2";
+import Header from "../Components/Header.jsx";
 
 const Menu = () => {
   const [user, setUser] = useState(null);
@@ -33,13 +33,6 @@ const Menu = () => {
   const API_TOKEN = "422e900aa1fee43:d0cc88ed0f4c948";
   const API_URL =
     'https://apps.htmp.vn:444/api/resource/Danh%20sac%20nhan%20vien%20duoc%20xem%20cam?fields=["ma_nv"]';
-
-  // ---- Logout ----
-  const handleLogout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("employee");
-    window.location.replace("https://apps.htmp.vn:448/login");
-  };
 
   // ---- Lấy user từ localStorage ----
   useEffect(() => {
@@ -102,210 +95,326 @@ const Menu = () => {
     user?.roles && user.roles.includes("Ke hoach chay may duc");
   const hasQLMahang = () => user?.roles && user.roles.includes("QL Ma hang");
 
+  const menuItems = [
+    {
+      key: "calling-system",
+      title: "Calling System",
+      icon: faPhone,
+      to: "/chon-may-duc",
+      tone: "rose",
+    },
+    {
+      key: "shipping",
+      title: "Quản lý Shipping",
+      icon: faTruck,
+      to: "/ql-shipping",
+      tone: "amber",
+    },
+    {
+      key: "khsx",
+      title: "Kế hoạch chạy máy đúc",
+      icon: faCalendarCheck,
+      to: "/view-khsx",
+      tone: "violet",
+    },
+    {
+      key: "vat-tu",
+      title: "Quản lý vật tư",
+      icon: faWarehouse,
+      to: "/select",
+      tone: "orange",
+    },
+    {
+      key: "ban-tem-vt",
+      title: "Bắn tem vật tư",
+      icon: faWarehouse,
+      to: "/ban-tem-vt",
+      tone: "cyan",
+    },
+    {
+      key: "co-dien",
+      title: "Sửa chữa thiết bị (CĐ)",
+      icon: faBolt,
+      to: "/co-dien",
+      tone: "yellow",
+      enabled: hasCoDien() || hasSystemManager(),
+    },
+    {
+      key: "it",
+      title: "Quản lý công việc (IT)",
+      icon: faDesktop,
+      to: "/it",
+      tone: "sky",
+      enabled: hasIT() || hasSystemManager(),
+    },
+    {
+      key: "camera",
+      title: "Quản lý Camera",
+      icon: faVideo,
+      to: "/quan-ly-cam",
+      tone: "indigo",
+      enabled: hasCamPermission,
+    },
+    {
+      key: "tong-hieu-suat",
+      title: "Tổng hiệu suất",
+      icon: faChartBar,
+      to: "/tong-hieu-suat",
+      tone: "emerald",
+    },
+    {
+      key: "pccc",
+      title: "PCCC",
+      icon: faFireExtinguisher,
+      to: "/pccc",
+      tone: "red",
+    },
+    {
+      key: "kaizen",
+      title: "Kaizen System",
+      icon: faLightbulb,
+      to: "/kaizen",
+      tone: "lime",
+    },
+    {
+      key: "xe",
+      title: "Quản lý xe vào ra",
+      icon: faTruck,
+      to: "/dk-xe",
+      tone: "teal",
+    },
+    {
+      key: "ton-kh",
+      title: "Quản lý tồn khách hàng",
+      icon: faBoxesPacking,
+      to: "/ton-kh",
+      tone: "orange",
+    },
+    {
+      key: "dao-tao",
+      title: "Quản lý đào tạo",
+      icon: faBookOpen,
+      to: "/quan-ly-dao-tao",
+      tone: "blue",
+    },
+    {
+      key: "baocaosx",
+      title: "Báo cáo sản xuất",
+      icon: faFilePen,
+      to: "/baocaosx",
+      tone: "fuchsia",
+    },
+    {
+      key: "don-xin-nghi",
+      title: "Đơn xin nghỉ",
+      icon: faFilePen,
+      to: "/don-xin-nghi",
+      tone: "purple",
+    },
+    {
+      key: "ma-hang",
+      title: "Quản lý Mã hàng",
+      icon: faGlobe,
+      href: "https://apps.htmp.vn:444/app/ql---ma-hang",
+      tone: "slate",
+      enabled: hasKehoach() || hasSystemManager() || hasQLMahang(),
+      external: true,
+    },
+    {
+      key: "5s",
+      title: "Chấm điểm 5S",
+      icon: faStar,
+      to: "/ql-5s",
+      tone: "pink",
+    },
+    {
+      key: "phat-the",
+      title: "Phạt thẻ 5S",
+      icon: faExclamationCircle,
+      to: "/phat-the",
+      tone: "red",
+    },
+    {
+      key: "tay-nong",
+      title: "Tẩy nòng",
+      icon: faFlask,
+      to: "/tay-nong",
+      tone: "amber",
+    },
+    {
+      key: "xuat-tp",
+      title: "Kế toán",
+      icon: faFlask,
+      to: "/xuat-tp",
+      tone: "cyan",
+    },
+    {
+      key: "dung-may",
+      title: "Quản lý dừng máy",
+      icon: faTriangleExclamation,
+      to: "/ql-dung-may",
+      tone: "orange",
+    },
+    {
+      key: "10-phut",
+      title: "Quản lý 5S",
+      icon: faClipboardCheck,
+      to: "/ql-10-phut",
+      tone: "blue",
+    },
+  ];
+
+  const toneClasses = {
+    rose: {
+      badge: "bg-rose-100 text-rose-600",
+      border: "hover:border-rose-200",
+    },
+    amber: {
+      badge: "bg-amber-100 text-amber-600",
+      border: "hover:border-amber-200",
+    },
+    violet: {
+      badge: "bg-violet-100 text-violet-600",
+      border: "hover:border-violet-200",
+    },
+    orange: {
+      badge: "bg-orange-100 text-orange-600",
+      border: "hover:border-orange-200",
+    },
+    cyan: {
+      badge: "bg-cyan-100 text-cyan-600",
+      border: "hover:border-cyan-200",
+    },
+    yellow: {
+      badge: "bg-yellow-100 text-yellow-600",
+      border: "hover:border-yellow-200",
+    },
+    sky: {
+      badge: "bg-sky-100 text-sky-600",
+      border: "hover:border-sky-200",
+    },
+    indigo: {
+      badge: "bg-indigo-100 text-indigo-600",
+      border: "hover:border-indigo-200",
+    },
+    emerald: {
+      badge: "bg-emerald-100 text-emerald-600",
+      border: "hover:border-emerald-200",
+    },
+    red: {
+      badge: "bg-red-100 text-red-600",
+      border: "hover:border-red-200",
+    },
+    lime: {
+      badge: "bg-lime-100 text-lime-600",
+      border: "hover:border-lime-200",
+    },
+    teal: {
+      badge: "bg-teal-100 text-teal-600",
+      border: "hover:border-teal-200",
+    },
+    blue: {
+      badge: "bg-blue-100 text-blue-600",
+      border: "hover:border-blue-200",
+    },
+    fuchsia: {
+      badge: "bg-fuchsia-100 text-fuchsia-600",
+      border: "hover:border-fuchsia-200",
+    },
+    purple: {
+      badge: "bg-purple-100 text-purple-600",
+      border: "hover:border-purple-200",
+    },
+    pink: {
+      badge: "bg-pink-100 text-pink-600",
+      border: "hover:border-pink-200",
+    },
+    slate: {
+      badge: "bg-slate-100 text-slate-600",
+      border: "hover:border-slate-300",
+    },
+  };
+
+  const renderMenuCard = (item) => {
+    const tone = toneClasses[item.tone] || toneClasses.blue;
+    const isEnabled = item.enabled !== false;
+    const cardClassName = [
+      "h-full rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200",
+      isEnabled
+        ? `${tone.border} hover:-translate-y-0.5 hover:shadow-md`
+        : "cursor-not-allowed border-slate-200 bg-slate-100 opacity-70",
+    ].join(" ");
+
+    const content = (
+      <Card bodyStyle={{ padding: 16 }} className={cardClassName}>
+        <div className="flex items-start gap-3">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg ${tone.badge}`}
+          >
+            <FontAwesomeIcon icon={item.icon} />
+          </div>
+          <div className="min-w-0 flex-1 self-center">
+            <Typography.Title
+              level={5}
+              className="!mb-0 !text-sm sm:!text-base"
+            >
+              {item.title}
+            </Typography.Title>
+          </div>
+        </div>
+      </Card>
+    );
+
+    if (!isEnabled) {
+      return (
+        <div key={item.key} aria-disabled="true">
+          {content}
+        </div>
+      );
+    }
+
+    if (item.external) {
+      return (
+        <a
+          key={item.key}
+          href={item.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block h-full"
+        >
+          {content}
+        </a>
+      );
+    }
+
+    return (
+      <Link key={item.key} to={item.to} className="block h-full">
+        {content}
+      </Link>
+    );
+  };
+
   if (!user) return null;
   // ---- Render ----
   return (
-    <div className="flex flex-col">
+    <div className="min-h-screen bg-[#f5f5f5] flex flex-col">
       {/* HEADER */}
-      <div className="flex flex-row h-20 items-center justify-between bg-purple-600 w-full">
-        <div></div>
-        <div className="flex flex-row items-center gap-4">
-          <img src="/logo.jpg" className="h-14 w-16 ml-5" alt="logo " />
-          <h1 className="text-white text-3xl font-bold">
-            DANH SÁCH CÁC CHỨC NĂNG
-          </h1>
-        </div>
-        <div className="font-bold mr-5 flex flex-col">
-          <button onClick={handleLogout}>
-            <FontAwesomeIcon
-              className="h-8 text-gray-700"
-              icon={faSignOutAlt}
-            />
-          </button>
-          <div className="text-blue-400 ">Xin chào {user.ho_va_ten}</div>
-        </div>
-      </div>
+      <Header title="Danh sách chức năng" />
 
       {/* MENU GRID */}
-      <div className="mx-8 my-8 font-bold">
-        <div className="grid grid-rows-9 grid-cols-3 grid-flow-col gap-6">
-          <Link
-            to="/chon-may-duc"
-            className="bg-red-400 rounded-lg gap-2 text-gray-800 p-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faPhone} /> Calling System
-          </Link>
+      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <div className="mb-5 rounded-3xl bg-white px-4 py-4 shadow-sm sm:px-6">
+          <Typography.Title level={4} className="!mb-1 !text-lg sm:!text-2xl">
+            Danh sách chức năng
+          </Typography.Title>
+          <Typography.Text className="!text-sm !text-slate-500">
+            Chọn nhanh chức năng bạn cần sử dụng. Giao diện đã được tối ưu cho
+            cả điện thoại và màn hình lớn.
+          </Typography.Text>
+        </div>
 
-          <Link
-            to="/ql-shipping"
-            className="bg-red-400 rounded-lg text-gray-800 gap-2 p-2 text-lg justify-start pl-12 flex items-center"
-          >
-            <FontAwesomeIcon icon={faTruck} /> Quản lý Shipping
-          </Link>
-
-          <Link
-            to="/view-khsx"
-            className="bg-red-400 rounded-lg text-gray-800 gap-2 p-2 text-lg justify-start pl-12 flex items-center"
-          >
-            <FontAwesomeIcon icon={faCalendarCheck} /> Kế hoạch chạy máy đúc
-          </Link>
-
-          <Link
-            to="/select"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faWarehouse} /> Quản lý vật tư
-          </Link>
-
-          <Link
-            to="/ban-tem-vt"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faWarehouse} /> Bắn tem vật tư
-          </Link>
-
-          {hasCoDien() || hasSystemManager() ? (
-            <Link
-              to="/co-dien"
-              className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-            >
-              <FontAwesomeIcon icon={faBolt} /> Sửa chữa thiết bị (CĐ)
-            </Link>
-          ) : (
-            <div className="bg-gray-400 rounded-lg gap-2 text-gray-800 p-2 justify-start pl-12 text-lg flex items-center cursor-not-allowed">
-              <FontAwesomeIcon icon={faBolt} /> Sửa chữa thiết bị (CĐ)
-            </div>
-          )}
-
-          {hasIT() || hasSystemManager() ? (
-            <Link
-              to="/it"
-              className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-            >
-              <FontAwesomeIcon icon={faDesktop} /> Quản lý công việc (IT)
-            </Link>
-          ) : (
-            <div className="bg-gray-400 rounded-lg gap-2 text-gray-800 p-2 justify-start pl-12 text-lg flex items-center cursor-not-allowed">
-              <FontAwesomeIcon icon={faDesktop} /> Quản lý công việc (IT)
-            </div>
-          )}
-          {/* ✅ Quản lý cam - kiểm tra quyền theo ma_nv */}
-          {hasCamPermission ? (
-            <Link
-              to="/quan-ly-cam"
-              className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-            >
-              <FontAwesomeIcon icon={faVideo} /> Quản lý cam
-            </Link>
-          ) : (
-            <div className="bg-gray-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center cursor-not-allowed">
-              <FontAwesomeIcon icon={faVideo} /> Quản lý Camera
-            </div>
-          )}
-          <Link
-            to="/tong-hieu-suat"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faChartBar} /> Tổng hiệu suất
-          </Link>
-          <Link
-            to="/pccc"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faFireExtinguisher} /> PCCC
-          </Link>
-
-          <Link
-            to="/kaizen"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faLightbulb} /> Kaizen System
-          </Link>
-          <Link
-            to="/dk-xe"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faTruck} /> Quản lý xe vào ra
-          </Link>
-
-          <Link
-            to="/ton-kh"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faBoxesPacking} /> Quản lý tồn khách hàng
-          </Link>
-          <Link
-            to="/quan-ly-dao-tao"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faBookOpen} /> Quản lý đào tạo
-          </Link>
-          <Link
-            to="/baocaosx"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faFilePen} /> Báo cáo sản xuất
-          </Link>
-          <Link
-            to="/don-xin-nghi"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faFilePen} /> Đơn xin nghỉ
-          </Link>
-
-          {hasKehoach() || hasSystemManager() || hasQLMahang() ? (
-            <a
-              className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-              href="https://apps.htmp.vn:444/app/ql---ma-hang"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <FontAwesomeIcon icon={faGlobe} />
-              Quản lý Mã hàng
-            </a>
-          ) : (
-            <div className="bg-gray-400 rounded-lg gap-2 text-gray-800 p-2 justify-start pl-12 text-lg flex items-center cursor-not-allowed">
-              <FontAwesomeIcon icon={faGlobe} />
-              Quản lý Mã hàng
-            </div>
-          )}
-
-          <Link
-            to="/ql-5s"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faStar} /> Chấm điểm 5S
-          </Link>
-          <Link
-            to="/phat-the"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faExclamationCircle} /> Phạt thẻ 5S
-          </Link>
-          <Link
-            to="/tay-nong"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faFlask} /> Tẩy nòng
-          </Link>
-           <Link
-            to="/xuat-tp"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faFlask} /> Kế toán
-          </Link>    
-          <Link
-            to="/ql-dung-may"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faTriangleExclamation} />Quản lý dừng máy
-          </Link>  
-          <Link
-            to="/ql-10-phut"
-            className="bg-red-400 rounded-lg text-gray-800 p-2 gap-2 justify-start pl-12 text-lg flex items-center"
-          >
-            <FontAwesomeIcon icon={faClipboardCheck} />Quản lý 5S
-          </Link>    
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {menuItems.map(renderMenuCard)}
         </div>
       </div>
     </div>

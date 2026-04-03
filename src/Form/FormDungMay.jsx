@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from "react";
 import Select from "react-select";
 import useFormSubmit from "./useFormSubmit";
+import { searchMaHang } from "../Utils/Search";
 
 const FormDungMay = ({ buttonLabel, user, closeDialog }) => {
   const [mahangOptions, setMahangOptions] = useState([]);
   const [tenloiOptions, setTenloiOptions] = useState([]);
+  const [suggestMa, setSuggestMa] = useState([]);
+  const [showSuggestMa, setShowSuggestMa] = useState(false);
 
   const [selectedMa, setSelectedMa] = useState(null);
   const [selectedLoi, setSelectedLoi] = useState(null);
@@ -23,25 +26,19 @@ const FormDungMay = ({ buttonLabel, user, closeDialog }) => {
     user,
     closeDialog
   );
+  let timeout = null;
+
+  const handleSearchMa = (txt) => {
+    clearTimeout(timeout);
+
+    timeout = setTimeout(async () => {
+      const result = await searchMaHang(txt);
+      setSuggestMa(result);
+      setShowSuggestMa(true);
+    }, 300);
+  };
 
   useEffect(() => {
-    const fetchDataMahang = async () => {
-      const apiUrl = `https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.getlisterror.getAllMa`;
-      const response = await fetch(apiUrl, {
-        method: "GET",
-        headers: {
-          Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
-          "Content-Type": "application/json",
-        },
-      });
-      const data = await response.json();
-      const options = data.message.map((item) => ({
-        label: item.ma_hang,
-        ten_hang: item.ten_hang,
-      }));
-      setMahangOptions(options);
-    };
-
     const fetchDataTenLoi = async () => {
       const apiUrl = `https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.getlisterror.getAllErrors`;
       const response = await fetch(apiUrl, {
@@ -62,7 +59,6 @@ const FormDungMay = ({ buttonLabel, user, closeDialog }) => {
       setTenloiOptions(options);
     };
 
-    fetchDataMahang();
     fetchDataTenLoi();
   }, []);
 
@@ -110,17 +106,37 @@ const FormDungMay = ({ buttonLabel, user, closeDialog }) => {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Select
-              value={selectedMa}
-              onChange={setSelectedMa}
-              options={mahangOptions}
-              className="mt-1"
-              isClearable={true}
-              placeholder="Chọn mã hàng"
+          <div className="relative">
+            <input
+              type="text"
+              value={selectedMa?.value || ""}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedMa({ value: val, label: val });
+                handleSearchMa(val);
+              }}
+              placeholder="Nhập mã hàng"
+              className="mt-1 block w-full p-2 border border-gray-300 rounded"
             />
+
+            {showSuggestMa && suggestMa.length > 0 && (
+              <div className="absolute bg-white border w-full z-10 max-h-40 overflow-auto">
+                {suggestMa.map((item, index) => (
+                  <div
+                    key={index}
+                    className="p-2 hover:bg-gray-200 cursor-pointer"
+                    onClick={() => {
+                      setSelectedMa(item);
+                      setShowSuggestMa(false);
+                    }}
+                  >
+                    {item.label}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-          <div>
+          <div className="relative">
             <Select
               value={selectedLoi}
               onChange={handleSelectLoi}
@@ -130,7 +146,6 @@ const FormDungMay = ({ buttonLabel, user, closeDialog }) => {
               placeholder="Chọn lỗi"
             />
           </div>
-          
         </div>
         <div className="grid grid-cols-3 gap-4">
           <input

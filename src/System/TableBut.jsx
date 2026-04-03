@@ -28,9 +28,9 @@ const TableBut = ({activeButton, onFormSelect , onSelectMay}) => {
         <div className="bg-red-300 text-center text-black h-8 w-1/4 font-bold items-center flex border border-black justify-center rounded">
           <span>Phòng QC</span>
         </div>
-        <div className=" text-center text-2xl font-bold text-green-400 h-8 w-1/4  items-center flex  justify-center rounded">
-          TẦNG 1 ({tang1Stats.running}/{tang1Stats.total})
-        </div>
+<div className=" text-center text-sm sm:text-base md:text-xl lg:text-2xl font-bold text-green-400 h-8 w-1/4 items-center flex justify-center rounded">
+  TẦNG 1 ({tang1Stats.running}/{tang1Stats.total})
+</div>
         <div className="bg-red-300 text-center text-black h-8 w-1/4 font-bold items-center flex border border-black justify-center rounded">
           Phòng Sản xuất
         </div>
@@ -59,9 +59,9 @@ const TableBut = ({activeButton, onFormSelect , onSelectMay}) => {
         <div className="bg-red-300 text-center text-black font-bold h-8 w-1/3 items-center flex justify-center border border-black rounded">
           VP tầng 3
         </div>
-        <div className="text-center text-2xl font-bold text-green-400 h-8 w-1/3 items-center flex justify-center  rounded">
-          TẦNG 2 ({tang2Stats.running}/{tang2Stats.total})
-        </div>
+<div className="text-center text-sm sm:text-base md:text-xl lg:text-2xl font-bold text-green-400 h-8 w-1/3 items-center flex justify-center rounded">
+  TẦNG 2 ({tang2Stats.running}/{tang2Stats.total})
+</div>
         <div className="bg-red-300 text-center text-black font-bold h-8 w-1/3 items-center flex justify-center border border-black rounded">
           Phòng Đào tạo
         </div>

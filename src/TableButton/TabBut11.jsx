@@ -79,7 +79,6 @@ const TabBut11 = ({ checkboxState, config, onFormSelect, activeButton }) => {
   const renderButtons = (group) => {
     return group.map((id) => {
       const button = config.find((button) => button.id === id);
-      // console.log('button',button)
       if (!button) return null;
 
       let buttonClass = "bg-gray-400 cursor-not-allowed";
@@ -91,9 +90,15 @@ const TabBut11 = ({ checkboxState, config, onFormSelect, activeButton }) => {
         }
       }
       return (
-        <div key={id} className="button-container ">
+        <div key={id} className="button-container">
           <button
-            className={` text-white px-3 rounded transition-opacity duration-300 ${buttonClass}`}
+            /* GIỮ NGUYÊN: px-3 và rounded như code gốc.
+               THÊM VÀO: 
+               - w-max: Đảm bảo nút chỉ to vừa bằng chữ + padding (không bị kéo giãn).
+               - max-w-full: Chặn không cho nút tràn ra khỏi ô grid khi màn hình nhỏ.
+               - text-[10px] md:text-sm: Chữ tự nhỏ lại để nút co theo.
+            */
+            className={`text-white px-3 rounded transition-opacity duration-300 w-max max-w-full text-[10px] sm:text-xs md:text-sm lg:text-base ${buttonClass}`}
             style={{ visibility: checkboxState[id] ? "visible" : "hidden" }}
             disabled={disabled}
             onClick={() => handleClick(button.label, buttonClass)}
@@ -106,7 +111,8 @@ const TabBut11 = ({ checkboxState, config, onFormSelect, activeButton }) => {
   };
 
   return (
-    <div>
+    /* overflow-x-auto là bảo hiểm cuối cùng để layout bậc thang không bao giờ bị vỡ */
+    <div className="overflow-x-auto w-full">
       <div className="grid grid-cols-7 gap-2 py-1 bg-white">
         <div></div>
         {renderButtons(group1)}

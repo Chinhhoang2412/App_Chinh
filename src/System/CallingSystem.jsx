@@ -50,7 +50,7 @@ const CallingSystem = () => {
   const buttons = [
     "DỪNG MÁY",
     "SPEC MÁY",
-    "PC_LOGISTICS",
+    "PC & LOGISTICS",
     "KHUÔN",
     "CƠ ĐIỆN",
     "KINH DOANH",
@@ -75,7 +75,7 @@ const CallingSystem = () => {
     let formType;
     if (activeButton === "DỪNG MÁY") {
       formType = "FormDungMay";
-    } else if (activeButton === "PC_LOGISTICS") {
+    } else if (activeButton === "PC &LOGISTICS") {
       formType = "FormGoiKho";
     } else {
       formType = "FormKhac";

@@ -33,10 +33,6 @@ const TabBut12 = ({
     );
   };
 
-  const checkUpperCase = (data, activeButton) => {
-    return data.some((item) => item.bpql_loi.toUpperCase() === activeButton);
-  };
-
   const dm = "bg-red-500 cursor-pointer";
   const kho = "bg-yellow-500 cursor-pointer";
   const khac = "bg-orange-500 cursor-pointer";
@@ -66,25 +62,25 @@ const TabBut12 = ({
   };
 
   const handleClick = (buttonLabel, buttonClass) => {
-      if (
-        buttonClass === "bg-red-500 cursor-pointer" &&
-        activeButton !== "SPEC MÁY"
-      ) {
-        toast.error("Không thể tạo dữ liệu, hãy đợi sau khi máy sửa xong");
-        return;
-      } else if (
-        buttonClass === "bg-red-500 cursor-pointer" &&
-        activeButton === "SPEC MÁY"
-      ) {
-        onFormSelect(buttonLabel);
-      } else if (
-        buttonClass === kho ||
-        buttonClass === khac ||
-        buttonClass === "bg-blue-500 cursor-pointer"
-      ) {
-        onFormSelect(buttonLabel);
-      }
-    };
+    if (
+      buttonClass === "bg-red-500 cursor-pointer" &&
+      activeButton !== "SPEC MÁY"
+    ) {
+      toast.error("Không thể tạo dữ liệu, hãy đợi sau khi máy sửa xong");
+      return;
+    } else if (
+      buttonClass === "bg-red-500 cursor-pointer" &&
+      activeButton === "SPEC MÁY"
+    ) {
+      onFormSelect(buttonLabel);
+    } else if (
+      buttonClass === kho ||
+      buttonClass === khac ||
+      buttonClass === "bg-blue-500 cursor-pointer"
+    ) {
+      onFormSelect(buttonLabel);
+    }
+  };
 
   const renderButtons = (group) => {
     return group.map((id) => {
@@ -103,7 +99,13 @@ const TabBut12 = ({
       return (
         <div key={id} className="button-container">
           <button
-            className={` text-white px-3 rounded transition-opacity duration-300 ${buttonClass}`}
+            /* GIỮ NGUYÊN: px-3 và rounded.
+              THÊM VÀO: 
+              - w-max: Giữ kích thước nút theo nội dung chữ (không bị giãn).
+              - max-w-full: Ép nút co lại khi ô grid bị thu hẹp.
+              - text-[10px] md:text-sm...: Chữ tự nhỏ lại khi màn hình hẹp.
+            */
+            className={`text-white px-3 rounded transition-opacity duration-300 w-max max-w-full text-[10px] sm:text-xs md:text-sm lg:text-base ${buttonClass}`}
             style={{ visibility: checkboxState[id] ? "visible" : "hidden" }}
             disabled={disabled}
             onClick={() => handleClick(button.label, buttonClass)}
@@ -116,29 +118,29 @@ const TabBut12 = ({
   };
 
   return (
-    <div className="ml-4 ">
-      <div className="grid grid-cols-7 gap-2 py-1 pl-1  bg-white ">
+    <div className="ml-4 overflow-x-auto">
+      <div className="grid grid-cols-7 gap-2 py-1 pl-1 bg-white">
         {renderButtons(group1)}
       </div>
-      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white ">
+      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white">
         {renderButtons(group2)}
       </div>
-      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white ">
+      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white">
         {renderButtons(group3)}
       </div>
-      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white ">
+      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white">
         {renderButtons(group4)}
       </div>
-      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white ">
+      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white">
         {renderButtons(group5)}
       </div>
-      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white ">
+      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white">
         {renderButtons(group6)}
       </div>
-      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white ">
+      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white">
         {renderButtons(group7)}
       </div>
-      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white ">
+      <div className="grid grid-cols-7 gap-2 py-1 pl-1 mt-3 bg-white">
         {renderButtons(group8)}
       </div>
     </div>

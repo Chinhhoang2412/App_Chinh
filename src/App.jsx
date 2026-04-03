@@ -1,10 +1,13 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { DataProvider } from "./ContextAPI/DataContext.jsx";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useEffect } from "react";
 import axiosClient2 from "./Authentication/axiosClien2.js";
+import RedirectPage from "./RedirectPage.jsx";
+import React from "react";
 
 const Home = lazy(() => import("./Home"));
+const NotFoundPage = lazy(() => import("./NotFoundPage"));
 const CallingSystem = lazy(() => import("./System/CallingSystem"));
 const Login = lazy(() => import("./Authentication/Login"));
 const Menu = lazy(() => import("./Menu/Menu"));
@@ -106,7 +109,8 @@ const privateRoutes = [
   { path: "/add-dieu-xe", element: <AddTrip /> },
   { path: "/edit-dieu-xe/:name", element: <EditTrip /> },
   { path: "/dieu-xe/:name", element: <Manage /> },
-
+  { path: "/ql-10-phut", element: <Ql10phut /> },
+  { path: "/qly-5s", element: <Quanly5s /> },
 ];
 
 const publicRoutes = [
@@ -127,26 +131,99 @@ const publicRoutes = [
   { path: "/qldt/:maNv", element: <GiaoDienChinh /> },
   { path: "/baocaosx", element: <BaoCaoSX /> },
   { path: "/don-xin-nghi", element: <TabMain /> },
-  { path: "/ql-10-phut", element: <Ql10phut /> },
-  { path: "/qly-5s", element: <Quanly5s /> },
   { path: "/xuat-tp", element: <QLXuatTP /> },
   { path: "/ql-dung-may", element: <QLDungMay /> },
 ];
 
 const PrivateRoute = ({ children }) => {
-  return localStorage.getItem("user") ? children : <Navigate to="/login" />;
+  const isDev = import.meta.env.DEV;
+  const [authStatus, setAuthStatus] = useState("loading");
+
+  useEffect(() => {
+    const fetchMe = async () => {
+      try {
+        if (isDev) {
+          // 👉 DEV: check local login
+          const user = localStorage.getItem("user");
+          if (user) {
+            setAuthStatus("ok");
+          } else {
+            setAuthStatus("fail");
+          }
+        } else {
+          const res = await axiosClient2.get("/employees/me");
+          const employee = res.data.data;
+          localStorage.setItem("user", employee.code);
+          localStorage.setItem(
+            "employee",
+            JSON.stringify({
+              ma_nv: employee.code,
+              ho_va_ten: employee.name,
+              dien_thoai: employee.phone,
+              bo_phan: employee.departmentName,
+              chuc_danh: employee.positionName,
+              phong_ban: employee.displayDepartment,
+              roles: employee.role,
+            })
+          );
+
+          setAuthStatus("ok");
+        }
+      } catch (error) {
+        localStorage.removeItem("user");
+        localStorage.removeItem("employee");
+        setAuthStatus("fail");
+      }
+    };
+
+    fetchMe();
+  }, []);
+
+  if (authStatus === "loading") return <div className="loader"></div>;
+  if (authStatus === "fail") {
+    if (isDev) {
+      // 👉 DEV: về login local
+      return <Navigate to="/login" replace />;
+    } else {
+      // 👉 PROD: đá sang system 1
+      window.location.href = `${import.meta.env.VITE_APP_URL}/login`;
+      return null;
+    }
+  }
+
+  return children;
+};
+
+const PublicOnlyRoute = ({ children }) => {
+  const hasUser = Boolean(localStorage.getItem("user"));
+  const hasEmployee = Boolean(localStorage.getItem("employee"));
+
+  if (hasUser || hasEmployee) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
 };
 
 function App() {
-
   return (
-    <div className="App ">
+    <div className="App min-h-screen bg-[#f5f5f5]">
       <DataProvider>
-        <Suspense fallback={<div>Đang tải...</div>}>
+        <Suspense fallback={<div className="loaded"></div>}>
           <Routes>
             {/* Public */}
             {publicRoutes.map((route, index) => (
-              <Route key={index} path={route.path} element={route.element} />
+              <Route
+                key={index}
+                path={route.path}
+                element={
+                  route.path === "/login" ? (
+                    <PublicOnlyRoute>{route.element}</PublicOnlyRoute>
+                  ) : (
+                    route.element
+                  )
+                }
+              />
             ))}
 
             {/* Private */}
@@ -159,7 +236,7 @@ function App() {
             ))}
 
             {/* Default */}
-            <Route path="*" element={<Navigate to="/login" />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </DataProvider>

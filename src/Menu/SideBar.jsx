@@ -17,15 +17,14 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Link, useNavigate } from "react-router-dom";
+import { logout } from "../Utils/auth";
 
 const Sidebar = ({ showSidebar }) => {
   const [user, setUser] = useState(null);
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("employee");
-    navigate("/login");
+    logout();
   };
 
   useEffect(() => {
@@ -42,9 +41,6 @@ const Sidebar = ({ showSidebar }) => {
   const hasCoDien = () => user.bo_phan === "Cơ điện";
   const hasIT = () => user.bo_phan === "IT";
   const hasSystemManager = () => user.roles?.includes("System Manager");
-  const hasQLShipping = () => user.roles?.includes("QL Shipping");
-  const hasKehoach = () => user.roles?.includes("Ke hoach chay may duc");
-  const hasQLMahang = () => user.roles?.includes("QL Ma hang");
 
   return (
     <div

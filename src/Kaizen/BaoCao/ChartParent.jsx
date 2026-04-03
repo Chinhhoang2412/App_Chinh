@@ -39,7 +39,6 @@ const ChartParent = () => {
     giam_time_theo_thang: "Giảm thời gian theo tháng (h)",
     giam_dt_theo_thang: "Giảm diện tích theo tháng (m2)",
 
-    rank_theo_nam: "Xếp hạng theo năm",
     hq_theo_nam: "Hiệu quả theo năm",
     sl_kz_nam: "Kaizen theo năm",
     sl_kz_nv_nam: "Kaizen nhân viên theo năm",
@@ -101,7 +100,6 @@ const ChartParent = () => {
     "sl_kz_nam",
     "pb_theo_nam",
     "pb1_theo_nam",
-    "rank_theo_nam",
     "hq_theo_nam",
     "sl_kz_nv_nam",
     "tien_kz_nv_nam",

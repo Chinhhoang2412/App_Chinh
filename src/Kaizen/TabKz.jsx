@@ -14,6 +14,7 @@ import { faHome } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import ListAllYear from "./Filter/ListAllYear";
 import CheckAll from "./Filter/CheckAll";
+import { normalizePB } from "../Utils/auth";
 
 const TabKz = () => {
   const [activeTab, setActiveTab] = useState("chart");
@@ -69,7 +70,7 @@ const TabKz = () => {
       const isTPCC = chucDanh.includes("trưởng phòng cấp cao");
       const isGSCC = chucDanh.includes("giám sát cấp cao");
       const isGD = chucDanh.includes("giám đốc");
-      const phongBan = parsed.phong_ban?.toLowerCase() || "";
+      const phongBan = normalizePB(parsed.phong_ban);
       setPGD(isPGD);
       if (
         phongBan === "cải tiến" &&
