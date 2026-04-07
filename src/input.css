@@ -65,14 +65,16 @@
   animation: awardShow 2s ease-out forwards;
 }
 
-.loader {
+.loader,
+.loaded {
  position: relative;
  width: 2.5em;
  height: 2.5em;
  transform: rotate(165deg);
 }
 
-.loader:before, .loader:after {
+.loader:before, .loader:after,
+.loaded:before, .loaded:after {
  content: "";
  position: absolute;
  top: 50%;
@@ -84,11 +86,13 @@
  transform: translate(-50%, -50%);
 }
 
-.loader:before {
+.loader:before,
+.loaded:before {
  animation: before8 2s infinite;
 }
 
-.loader:after {
+.loader:after,
+.loaded:after {
  animation: after6 2s infinite;
 }
 
@@ -134,8 +138,51 @@
  }
 }
 
-.loader {
+.loader,
+.loaded {
  position: absolute;
  top: calc(50% - 1.25em);
  left: calc(50% - 1.25em);
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th,
+.ant-table-wrapper .ant-table-tbody > tr > td,
+.ant-table-wrapper .ant-table-tfoot > tr > td {
+  border-color: #000 !important;
+  padding: 0 !important;
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th {
+  background: #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+.ant-table-wrapper .ant-table-selection-column {
+  width: 2% !important;
+  min-width: 2% !important;
+  max-width: 2% !important;
+  text-align: center;
+}
+
+.ant-table-wrapper .ant-table.ant-table-bordered > .ant-table-container,
+.ant-table-wrapper .ant-table.ant-table-bordered > .ant-table-container > .ant-table-content > table,
+.ant-table-wrapper .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header > table,
+.ant-table-wrapper .ant-table.ant-table-bordered > .ant-table-container > .ant-table-body > table,
+.ant-table-wrapper .ant-table.ant-table-bordered > .ant-table-container > .ant-table-summary > table {
+  border-color: #000 !important;
+}
+
+.ant-table-wrapper .ant-table-cell-fix-left::after,
+.ant-table-wrapper .ant-table-cell-fix-right::after,
+.ant-table-wrapper .ant-table-ping-left .ant-table-cell-fix-left-last::after,
+.ant-table-wrapper .ant-table-ping-right .ant-table-cell-fix-right-first::after {
+  border-color: #000 !important;
+  box-shadow: none !important;
+}
+
+.compact-antd-table.ant-table-wrapper .ant-table-thead > tr > th,
+.compact-antd-table.ant-table-wrapper .ant-table-tbody > tr > td,
+.compact-antd-table.ant-table-wrapper .ant-table-tfoot > tr > td {
+  padding: 2px !important;
 }

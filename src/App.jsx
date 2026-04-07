@@ -5,6 +5,12 @@ import { useEffect } from "react";
 import axiosClient2 from "./Authentication/axiosClien2.js";
 import RedirectPage from "./RedirectPage.jsx";
 import React from "react";
+import DefaultLayout from "./Components/DefaultLayout.jsx";
+
+import { ConfigProvider } from "antd";
+import viVN from "antd/locale/vi_VN";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
 
 const Home = lazy(() => import("./Home"));
 const NotFoundPage = lazy(() => import("./NotFoundPage"));
@@ -41,8 +47,11 @@ const Export = lazy(() => import("./Export/Export"));
 const UploadKHSX = lazy(() => import("./FileKHSX/UploadKHSX.jsx"));
 const ViewKHSX = lazy(() => import("./FileKHSX/ViewKHSX.jsx"));
 const LSRevise = lazy(() => import("./FileKHSX/LSRevise.jsx"));
-const AddKz = lazy(() => import("./Kaizen/Crud/AddKz.jsx"));
-const TabKz = lazy(() => import("./Kaizen/TabKz.jsx"));
+// const KaizenFormModal = lazy(() => import("./Kaizen/Crud/KaizenFormModal.jsx"));
+// const TabKz = lazy(() => import("./Kaizen/TabKz.jsx"));
+const TabKz = lazy(() => import("./Kaizen56/TabKz.jsx"));
+const AddKz = lazy(() => import("./Kaizen56/Crud/AddKz.jsx"));
+
 const TestCam = lazy(() => import("./TestCamera/TestCam.jsx"));
 const TabCon = lazy(() => import("./Container/TabCon.jsx"));
 const DangKyXe = lazy(() => import("./Container/DangKyXe.jsx"));
@@ -69,58 +78,130 @@ const AddTrip = lazy(() => import("./DieuXe/Crud/AddTrip"));
 const EditTrip = lazy(() => import("./DieuXe/Crud/EditTrip"));
 const TabTrip = lazy(() => import("./DieuXe/TabTrip"));
 const Manage = lazy(() => import("./DieuXe/Crud/Manage"));
+const ROOT_PRIVATE_ELEMENT = import.meta.env.DEV ? <Menu /> : <RedirectPage />;
+
+const FULLSCREEN_PRIVATE_PATHS = new Set(["/chon-may-duc", "/calling-system"]);
+
+const SELF_MANAGED_HEADER_PATHS = new Set([
+  "/ql-10-phut",
+  "/quan-ly-cam",
+  "/pccc/*",
+  "/qly-5s",
+]);
+
+const WIDE_LAYOUT_PATHS = new Set([
+  ...FULLSCREEN_PRIVATE_PATHS,
+  ...SELF_MANAGED_HEADER_PATHS,
+]);
+
+const withRouteLayout = (route) => {
+  return (
+    <DefaultLayout
+      title={route.title || "HTMP"}
+      contentClassName={
+        route.useWideContent || WIDE_LAYOUT_PATHS.has(route.path)
+          ? "!max-w-none !px-0 !py-0"
+          : ""
+      }
+    >
+      {route.element}
+    </DefaultLayout>
+  );
+};
 
 const privateRoutes = [
-  { path: "/", element: <Menu /> },
-  { path: "/chon-may-duc", element: <Home /> },
-  { path: "/calling-system", element: <CallingSystem /> },
-  { path: "/thong-ke", element: <ThongKe /> },
-  { path: "/ql-shipping", element: <QL_Shipping /> },
-  { path: "/history", element: <History /> },
-  { path: "/ql-5s", element: <List_5s /> },
-  { path: "/add-5s", element: <Add_5s /> },
-  { path: "/update/:name", element: <Update_5s /> },
-  { path: "/thong-ke-5s", element: <ThongKe_5s /> },
-  { path: "/phat-the", element: <List_phat_the /> },
-  { path: "/thong-ke-phat-the", element: <Thong_ke /> },
-  { path: "/select", element: <Select /> },
-  { path: "/day/:dayId", element: <Day /> },
-  { path: "/co-dien", element: <List /> },
-  { path: "/them-loi", element: <Add /> },
-  { path: "/edit/:name", element: <Edit /> },
-  { path: "/tk-cd", element: <Tkcd /> },
-  { path: "/it", element: <ListIT /> },
-  { path: "/add-it", element: <AddIT /> },
-  { path: "/edit-it/:name", element: <EditIT /> },
-  { path: "/kaizen", element: <TabKz /> },
-  { path: "/add-kaizen", element: <AddKz /> },
-  { path: "/dk-xe", element: <TabCon /> },
-  { path: "/dk-xe/:name", element: <DangKyXe /> },
-  { path: "/xe-ra/:name", element: <XeRa /> },
-  { path: "/tong-hieu-suat", element: <TongHieuSuat /> },
+  { path: "/", element: ROOT_PRIVATE_ELEMENT, title: "Danh sách chức năng" },
+  { path: "/chon-may-duc", element: <Home />, title: "Chọn máy đúc" },
+  {
+    path: "/calling-system",
+    element: <CallingSystem />,
+    title: "Calling System",
+  },
+  { path: "/thong-ke", element: <ThongKe />, title: "Thống kê" },
+  {
+    path: "/ql-shipping",
+    element: <QL_Shipping />,
+    title: "Quản lý Shipping",
+  },
+  { path: "/history", element: <History />, title: "Lịch sử" },
+  { path: "/ql-5s", element: <List_5s />, title: "Chấm điểm 5S" },
+  { path: "/add-5s", element: <Add_5s />, title: "Thêm 5S" },
+  { path: "/update/:name", element: <Update_5s />, title: "Cập nhật 5S" },
+  { path: "/thong-ke-5s", element: <ThongKe_5s />, title: "Thống kê 5S" },
+  { path: "/phat-the", element: <List_phat_the />, title: "Phạt thẻ 5S" },
+  {
+    path: "/thong-ke-phat-the",
+    element: <Thong_ke />,
+    title: "Thống kê phạt thẻ",
+  },
+  {
+    path: "/select",
+    element: <Select />,
+    title: "Quản lý vật tư",
+    useWideContent: true,
+  },
+  {
+    path: "/day/:dayId",
+    element: <Day />,
+    title: "Quản lý vật tư",
+    useWideContent: true,
+  },
+  { path: "/co-dien", element: <List />, title: "Sửa chữa thiết bị" },
+  { path: "/them-loi", element: <Add />, title: "Thêm lỗi thiết bị" },
+  { path: "/edit/:name", element: <Edit />, title: "Cập nhật lỗi thiết bị" },
+  { path: "/tk-cd", element: <Tkcd />, title: "Thống kê cơ điện" },
+  { path: "/it", element: <ListIT />, title: "Quản lý công việc IT" },
+  { path: "/add-it", element: <AddIT />, title: "Thêm công việc IT" },
+  {
+    path: "/edit-it/:name",
+    element: <EditIT />,
+    title: "Cập nhật công việc IT",
+  },
+  { path: "/kaizen", element: <TabKz />, title: "Kaizen System" },
+  {
+    path: "/add-kaizen",
+    element: <AddKz />,
+    title: "Thêm Kaizen",
+  },
+  // {
+  //   path: "/edit-kaizen/:name",
+  //   element: <KaizenFormModal mode="edit" />,
+  //   title: "Chỉnh sửa Kaizen",
+  // },
+  { path: "/dk-xe", element: <TabCon />, title: "Quản lý xe vào ra" },
+  { path: "/dk-xe/:name", element: <DangKyXe />, title: "Đăng ký xe" },
+  { path: "/xe-ra/:name", element: <XeRa />, title: "Xe ra" },
+  {
+    path: "/tong-hieu-suat",
+    element: <TongHieuSuat />,
+    title: "Tổng hiệu suất",
+  },
   { path: "/pccc/*", element: <Viewpccc /> },
-  { path: "/ton-kh", element: <TabTon /> },
-  { path: "/quan-ly-cam", element: <QuanlyCam /> },
-  { path: "/tay-nong", element: <ListTN /> },
-  { path: "/add-tn", element: <AddTN /> },
-  { path: "/edit-tn/:name", element: <EditTN /> },
-  { path: "/ql-10-phut", element: <QL5S /> },
-  { path: "/dieu-xe", element: <TabTrip /> },
-  { path: "/add-dieu-xe", element: <AddTrip /> },
-  { path: "/edit-dieu-xe/:name", element: <EditTrip /> },
-  { path: "/dieu-xe/:name", element: <Manage /> },
-  { path: "/ql-10-phut", element: <Ql10phut /> },
-  { path: "/qly-5s", element: <Quanly5s /> },
+  { path: "/ton-kh", element: <TabTon />, title: "Quản lý tồn khách hàng" },
+  { path: "/quan-ly-cam", element: <QuanlyCam />, title: "Quản lý Camera" },
+  { path: "/tay-nong", element: <ListTN />, title: "Tẩy nòng" },
+  { path: "/add-tn", element: <AddTN />, title: "Thêm tẩy nòng" },
+  { path: "/edit-tn/:name", element: <EditTN />, title: "Cập nhật tẩy nòng" },
+  { path: "/ql-10-phut", element: <Ql10phut />, title: "Quản lý 10 phút" },
+  { path: "/dieu-xe", element: <TabTrip />, title: "Điều xe" },
+  { path: "/add-dieu-xe", element: <AddTrip />, title: "Thêm điều xe" },
+  {
+    path: "/edit-dieu-xe/:name",
+    element: <EditTrip />,
+    title: "Cập nhật điều xe",
+  },
+  { path: "/dieu-xe/:name", element: <Manage />, title: "Quản lý điều xe" },
+  { path: "/qly-5s", element: <Quanly5s />, title: "Quản lý 5S" },
 ];
 
 const publicRoutes = [
   { path: "/login", element: <Login /> },
-  { path: "/dieu-chuyen", element: <TransferHandy /> },
-  { path: "/ban-tem-vt", element: <BanTemVT /> },
-  { path: "/input-kho", element: <InputKho /> },
-  { path: "/scan", element: <Scan /> },
-  { path: "/export", element: <Export /> },
-  { path: "/input", element: <Input /> },
+  { path: "/dieu-chuyen", element: <TransferHandy /> , title: "Điều chuyển vật tư"},
+  { path: "/ban-tem-vt", element: <BanTemVT /> , title: "Bắn tem vật tư"},
+  { path: "/input-kho", element: <InputKho /> , title: "Nhập kho"},
+  { path: "/scan", element: <Scan /> , title: "Quét mã"},
+  { path: "/export", element: <Export /> , title: "Xuất kho"},
+  { path: "/input", element: <Input /> , title: "Nhập liệu"},
   { path: "/view", element: <View /> },
   { path: "/test", element: <TestCam /> },
   { path: "/upload-khsx", element: <UploadKHSX /> },
@@ -205,42 +286,70 @@ const PublicOnlyRoute = ({ children }) => {
   return children;
 };
 
+const SuspenseLoader = () => {
+  const [shouldShowLoader, setShouldShowLoader] = useState(false);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setShouldShowLoader(true);
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, []);
+
+  if (!shouldShowLoader) {
+    return null;
+  }
+
+  return <div className="loaded loader"></div>;
+};
+
+dayjs.locale("vi");
+
 function App() {
   return (
-    <div className="App min-h-screen bg-[#f5f5f5]">
-      <DataProvider>
-        <Suspense fallback={<div className="loaded"></div>}>
-          <Routes>
-            {/* Public */}
-            {publicRoutes.map((route, index) => (
-              <Route
-                key={index}
-                path={route.path}
-                element={
-                  route.path === "/login" ? (
-                    <PublicOnlyRoute>{route.element}</PublicOnlyRoute>
-                  ) : (
-                    route.element
-                  )
-                }
-              />
-            ))}
+    <ConfigProvider locale={viVN}>
+      <div className="App min-h-screen bg-[#f5f5f5]">
+        <DataProvider>
+          <Suspense fallback={<SuspenseLoader />}>
+            <Routes>
+              {/* Public */}
+              {publicRoutes.map((route, index) => (
+                <Route
+                  key={index}
+                  path={route.path}
+                  element={
+                    route.path === "/login" ? (
+                      <PublicOnlyRoute>
+                        {withRouteLayout(route)}
+                      </PublicOnlyRoute>
+                    ) : (
+                      withRouteLayout(route)
+                    )
+                  }
+                />
+              ))}
 
-            {/* Private */}
-            {privateRoutes.map((route, index) => (
-              <Route
-                key={index}
-                path={route.path}
-                element={<PrivateRoute>{route.element}</PrivateRoute>}
-              />
-            ))}
+              {/* Private */}
+              {privateRoutes.map((route, index) => (
+                <Route
+                  key={index}
+                  path={route.path}
+                  element={
+                    <PrivateRoute>{withRouteLayout(route)}</PrivateRoute>
+                  }
+                />
+              ))}
 
-            {/* Default */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
-      </DataProvider>
-    </div>
+              {/* Default */}
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
+        </DataProvider>
+      </div>
+    </ConfigProvider>
   );
 }
 

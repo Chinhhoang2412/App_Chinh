@@ -23,7 +23,6 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Card, Typography } from "antd";
 import { Link, useNavigate } from "react-router-dom";
-import Header from "../Components/Header.jsx";
 
 const Menu = () => {
   const [user, setUser] = useState(null);
@@ -212,15 +211,6 @@ const Menu = () => {
       tone: "purple",
     },
     {
-      key: "ma-hang",
-      title: "Quản lý Mã hàng",
-      icon: faGlobe,
-      href: "https://apps.htmp.vn:444/app/ql---ma-hang",
-      tone: "slate",
-      enabled: hasKehoach() || hasSystemManager() || hasQLMahang(),
-      external: true,
-    },
-    {
       key: "5s",
       title: "Chấm điểm 5S",
       icon: faStar,
@@ -397,27 +387,21 @@ const Menu = () => {
   if (!user) return null;
   // ---- Render ----
   return (
-    <div className="min-h-screen bg-[#f5f5f5] flex flex-col">
-      {/* HEADER */}
-      <Header title="Danh sách chức năng" />
-
-      {/* MENU GRID */}
-      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8">
-        <div className="mb-5 rounded-3xl bg-white px-4 py-4 shadow-sm sm:px-6">
-          <Typography.Title level={4} className="!mb-1 !text-lg sm:!text-2xl">
-            Danh sách chức năng
-          </Typography.Title>
-          <Typography.Text className="!text-sm !text-slate-500">
-            Chọn nhanh chức năng bạn cần sử dụng. Giao diện đã được tối ưu cho
-            cả điện thoại và màn hình lớn.
-          </Typography.Text>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {menuItems.map(renderMenuCard)}
-        </div>
+    <>
+      <div className="mb-5 rounded-3xl bg-white px-4 py-4 shadow-sm sm:px-6">
+        <Typography.Title level={4} className="!mb-1 !text-lg sm:!text-2xl">
+          Danh sách chức năng
+        </Typography.Title>
+        <Typography.Text className="!text-sm !text-slate-500">
+          Chọn nhanh chức năng bạn cần sử dụng. Giao diện đã được tối ưu cho cả
+          điện thoại và màn hình lớn.
+        </Typography.Text>
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {menuItems.map(renderMenuCard)}
+      </div>
+    </>
   );
 };
 

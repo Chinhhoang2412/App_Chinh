@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from "react";
-import * as XLSX from 'xlsx'; 
+import { Table, Input, DatePicker, Button, Space, Spin } from "antd";
+import dayjs from "dayjs";
+import * as XLSX from "xlsx";
 
 const ListAllYear = () => {
+  const currentYear = new Date().getFullYear();
+
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [fromDate, setFromDate] = useState("2025-01-01");
-  const [toDate, setToDate] = useState("2025-12-31");
+
+  const [fromDate, setFromDate] = useState(`${currentYear}-01-01`);
+  const [toDate, setToDate] = useState(`${currentYear}-12-31`);
   const [maNv, setMaNv] = useState("");
 
   const fetchData = async () => {
@@ -15,14 +20,14 @@ const ListAllYear = () => {
       const res = await fetch(
         `https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.kaizen.list_sl_kz_nv?from_date=${fromDate}&to_date=${toDate}`,
         {
-          method: "GET",
           headers: {
             Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
-            "Content-Type": "application/json",
           },
         }
       );
+
       const result = await res.json();
+
       if (result.message) {
         setData(result.message);
         setFilteredData(result.message);
@@ -30,12 +35,16 @@ const ListAllYear = () => {
         setData([]);
         setFilteredData([]);
       }
-    } catch (error) {
-      console.error("Lỗi khi lấy dữ liệu:", error);
+    } catch (err) {
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchData();
+  }, [fromDate, toDate]);
 
   useEffect(() => {
     const filtered = data.filter(
@@ -47,18 +56,15 @@ const ListAllYear = () => {
   }, [maNv, data]);
 
   const exportExcel = () => {
-    if (!filteredData || filteredData.length === 0) {
-      alert("Không có dữ liệu để xuất Excel!");
-      return;
-    }
+    if (!filteredData.length) return;
 
     const ws = XLSX.utils.json_to_sheet(
-      filteredData.map((item, index) => ({ // Sửa lại: Dùng filteredData thay vì data
+      filteredData.map((item, index) => ({
         STT: index + 1,
         "Mã NV": item.ma_nv,
         "Họ tên": item.ho_ten,
         "Chức danh": item.chuc_danh,
-        "Phòng ban": item.phong_ban, // <--- ĐÃ THÊM CỘT PHÒNG BAN VÀO EXCEL
+        "Phòng ban": item.phong_ban,
         "Số lượng": item.so_luong,
       }))
     );
@@ -68,94 +74,69 @@ const ListAllYear = () => {
     XLSX.writeFile(wb, `Kaizen_${fromDate}_${toDate}.xlsx`);
   };
 
-  useEffect(() => {
-    fetchData();
-  }, [fromDate, toDate]);
+  const columns = [
+    { title: "STT", render: (_, __, index) => index + 1 },
+    { title: "Mã NV", dataIndex: "ma_nv" },
+    { title: "Họ tên", dataIndex: "ho_ten" },
+    { title: "Chức danh", dataIndex: "chuc_danh" },
+    { title: "Phòng ban", dataIndex: "phong_ban" },
+    { title: "Số lượng", dataIndex: "so_luong", align: "center" },
+  ];
 
   return (
-    <div className="p-4">
-      <h2 className="text-xl font-bold mb-4 text-center text-blue-700">
+    <div>
+      <h2 style={{ textAlign: "center", marginBottom: 16 }}>
         Danh sách Kaizen được duyệt
       </h2>
 
-      {/* Bộ lọc thời gian */}
-      <div className="flex items-center justify-center gap-4 mb-4">
-        <div>
-          <label className="mr-2 font-semibold text-gray-700">Từ ngày:</label>
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="border rounded px-2 py-1"
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Space>
+          <span>Từ ngày:</span>
+          <DatePicker
+            value={fromDate ? dayjs(fromDate) : null}
+            onChange={(date) =>
+              setFromDate(date ? date.format("YYYY-MM-DD") : "")
+            }
+            format="DD/MM/YYYY"
           />
-        </div>
-        <div>
-          <label className="mr-2 font-semibold text-gray-700">Đến ngày:</label>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="border rounded px-2 py-1"
+        </Space>
+
+        <Space>
+          <span>Đến ngày:</span>
+          <DatePicker
+            value={toDate ? dayjs(toDate) : null}
+            onChange={(date) =>
+              setToDate(date ? date.format("YYYY-MM-DD") : "")
+            }
+            format="DD/MM/YYYY"
           />
-        </div>
-        <div>
-          <label className="mr-2 font-semibold text-gray-700">Mã NV:</label>
-          <input
-            type="text"
-            value={maNv}
-            onChange={(e) => setMaNv(e.target.value)}
-            placeholder="Nhập mã NV..."
-            className="border rounded px-2 py-1"
-          />
-        </div>
-        <button
-          onClick={exportExcel}
-          className="bg-green-600 text-white px-4 py-1 rounded hover:bg-green-700"
-        >
+        </Space>
+
+        <Input
+          placeholder="Nhập mã NV hoặc tên"
+          value={maNv}
+          onChange={(e) => setMaNv(e.target.value)}
+          style={{ width: 200 }}
+        />
+
+        <Button type="primary" onClick={exportExcel}>
           Xuất Excel
-        </button>
-      </div>
+        </Button>
+
+        <b>Tổng: {filteredData.length}</b>
+      </Space>
 
       {loading ? (
-        <div className="text-center text-gray-500">Đang tải dữ liệu...</div>
+        <Spin />
       ) : (
-        <table className="w-full border border-gray-300">
-          <thead className="bg-blue-100">
-            <tr>
-              <th className="border px-2 py-1">STT</th>
-              <th className="border px-2 py-1">Mã NV</th>
-              <th className="border px-2 py-1">Họ tên</th>
-              <th className="border px-2 py-1">Chức danh</th> {/* <--- ĐÃ THÊM */}
-              <th className="border px-2 py-1">Phòng ban</th> {/* <--- ĐÃ THÊM */}
-              <th className="border px-2 py-1">Số lượng</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredData && filteredData.length > 0 ? (
-              filteredData.map((item, index) => (
-                <tr
-                  key={item.ma_nv || index}
-                  className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}
-                >
-                  <td className="border px-2 py-1 text-center">{index + 1}</td>
-                  <td className="border px-2 py-1 text-center">{item.ma_nv}</td>
-                  <td className="border px-2 py-1">{item.ho_ten}</td>
-                  <td className="border px-2 py-1">{item.chuc_danh}</td> {/* <--- ĐÃ THÊM */}
-                  <td className="border px-2 py-1">{item.phong_ban}</td> {/* <--- ĐÃ THÊM */}
-                  <td className="border px-2 py-1 text-center">
-                    {item.so_luong}
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={5} className="text-center py-2 text-gray-500"> {/* Sửa colspan thành 5 */}
-                  Không có dữ liệu
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <Table
+          bordered
+          columns={columns}
+          dataSource={filteredData}
+          rowKey={(item, index) => item.ma_nv || index}
+          pagination={false}
+          scroll={{ x: "max-content", y: 520 }}
+        />
       )}
     </div>
   );

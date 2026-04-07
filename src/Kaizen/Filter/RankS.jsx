@@ -1,28 +1,24 @@
 import React, { useEffect, useState } from "react";
 import ChitietKz from "../Crud/ChitietKz";
-import { toast } from "react-toastify";
+import { Table, Button, DatePicker, Space, Checkbox, message } from "antd";
+import dayjs from "dayjs";
 import * as XLSX from "xlsx";
 
 const RankS = () => {
   const [data, setData] = useState([]);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [fromDate, setFromDate] = useState(null);
+  const [toDate, setToDate] = useState(null);
   const [selectedName, setSelectedName] = useState(null);
   const [checkedItems, setCheckedItems] = useState({});
   const [user, setUser] = useState("");
 
   useEffect(() => {
     const stored = localStorage.getItem("employee");
-    if (stored) {
-      setUser(JSON.parse(stored));
-    }
-    const now = new Date();
-    const firstDayDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    const firstDay = firstDayDate.toLocaleDateString("en-CA");
-    const today = now.toLocaleDateString("en-CA");
+    if (stored) setUser(JSON.parse(stored));
 
-    setFromDate(firstDay);
-    setToDate(today);
+    const now = dayjs();
+    setFromDate(now.startOf("month"));
+    setToDate(now);
   }, []);
 
   const handleCheck = (name) => {
@@ -31,10 +27,12 @@ const RankS = () => {
 
   const fetchData = async () => {
     if (!fromDate || !toDate) return;
+    const fromDateValue = fromDate.format("YYYY-MM-DD");
+    const toDateValue = toDate.format("YYYY-MM-DD");
 
     const filters = JSON.stringify([
-      ["ngay", ">=", fromDate],
-      ["ngay", "<=", toDate],
+      ["ngay", ">=", fromDateValue],
+      ["ngay", "<=", toDateValue],
       ["rs_duyet", "=", "Chờ duyệt"],
     ]);
     const fields = JSON.stringify([
@@ -69,19 +67,18 @@ const RankS = () => {
   useEffect(() => {
     fetchData();
   }, [fromDate, toDate]);
+
   const getNowVN = () => {
     const now = new Date();
-    const vnTime = new Date(
+    const vn = new Date(
       now.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" })
     );
-
-    return vnTime.toISOString().slice(0, 19);
-    // 👉 "YYYY-MM-DDTHH:mm:ss"
+    return vn.toISOString().slice(0, 19);
   };
 
   const handleApprove = async (name, value, reason = "") => {
     if (value === "Duyệt" && user.chuc_danh?.toUpperCase() !== "PHÓ GIÁM ĐỐC") {
-      toast.error("Chỉ Phó Giám đốc mới được duyệt!");
+      message.error("Chỉ Phó Giám đốc mới được duyệt!");
       return;
     }
 
@@ -95,7 +92,7 @@ const RankS = () => {
       bodyData["kz_duyet"] = "Chờ duyệt";
     } else if (value === "Trả lại") {
       if (!reason || reason.trim() === "") {
-        toast.warn("Không có lý do, hủy trả lại.");
+        message.warning("Không có lý do, hủy trả lại.");
         return;
       }
       bodyData["reason"] = reason;
@@ -115,19 +112,14 @@ const RankS = () => {
       }
     );
     if (postData.ok) {
-      toast.success(`Phê duyệt thành công !`);
+      message.success(`Phê duyệt thành công !`);
       await fetchData();
     }
   };
 
-  const handleCloseEdit = () => {
-    setSelectedName(null); // Đóng modal
-    fetchData(); // Tải lại data sau khi chỉnh sửa thành công
-  };
-
   const exportToExcel = () => {
     if (!data || data.length === 0) {
-      toast.warn("Không có dữ liệu để xuất Excel!");
+      message.warn("Không có dữ liệu để xuất Excel!");
       return;
     }
 
@@ -151,167 +143,123 @@ const RankS = () => {
     XLSX.utils.book_append_sheet(workbook, worksheet, "Kaizen");
 
     // Ghi file trực tiếp (không cần file-saver)
-    XLSX.writeFile(workbook, `Kaizen_${fromDate}_to_${toDate}.xlsx`);
+    XLSX.writeFile(workbook, `Kaizen.xlsx`);
   };
+
+  const selectedCount = Object.values(checkedItems).filter(Boolean).length;
+
+  const columns = [
+    {
+      title: (
+        <Checkbox
+          checked={
+            data.length > 0 && data.every((item) => checkedItems[item.name])
+          }
+          onChange={(e) => {
+            const checked = e.target.checked;
+            const all = {};
+            data.forEach((i) => (all[i.name] = checked));
+            setCheckedItems(all);
+          }}
+        />
+      ),
+      render: (_, record) => (
+        <Checkbox
+          checked={!!checkedItems[record.name]}
+          onChange={() => handleCheck(record.name)}
+        />
+      ),
+    },
+    { title: "STT", render: (_, __, i) => i + 1 },
+    { title: "Ngày", dataIndex: "ngay" },
+    { title: "Mã NV", dataIndex: "ma_nv" },
+    { title: "Họ tên", dataIndex: "ho_ten" },
+    { title: "Bộ phận", dataIndex: "bo_phan" },
+    { title: "Phòng ban", dataIndex: "phong_ban" },
+    { title: "Chủ đề", dataIndex: "chu_de" },
+    { title: "Total", dataIndex: "total" },
+    { title: "Rank", dataIndex: "rank" },
+    { title: "Phân loại", dataIndex: "hieu_qua" },
+    { title: "Lý do", dataIndex: "reason" },
+    { title: "Trạng thái", dataIndex: "tp_duyet" },
+    {
+      title: "Hành động",
+      render: (_, record) => (
+        <Button type="link" onClick={() => setSelectedName(record.name)}>
+          Xem
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <div>
-      <div className="mb-4 flex items-center gap-4">
-        <label>Từ:</label>
-        <input
-          type="date"
-          value={fromDate}
-          onChange={(e) => setFromDate(e.target.value)}
-          className="border rounded px-2 py-1"
-        />
-        <label>Đến:</label>
-        <input
-          type="date"
-          value={toDate}
-          onChange={(e) => setToDate(e.target.value)}
-          className="border rounded px-2 py-1"
-        />
-        <button
-          className="px-4 py-2 rounded bg-green-500 text-white"
-          onClick={exportToExcel}
-        >
-          Xuất excel
-        </button>
-        <button
-          disabled={Object.values(checkedItems).filter(Boolean).length === 0}
+      <Space style={{ marginBottom: 16 }}>
+        <Space>
+          <span>Từ ngày:</span>
+          <DatePicker
+            value={fromDate}
+            onChange={setFromDate}
+            format="DD/MM/YYYY"
+          />
+        </Space>
+
+        <Space>
+          <span>Đến ngày:</span>
+          <DatePicker value={toDate} onChange={setToDate} format="DD/MM/YYYY" />
+        </Space>
+
+        <Button type="primary" onClick={exportToExcel}>
+          Xuất Excel
+        </Button>
+
+        <Button
+          type="primary"
+          disabled={!selectedCount}
           onClick={() => {
-            Object.entries(checkedItems).forEach(([name, isChecked]) => {
-              if (isChecked) {
-                const item = data.find((i) => i.name === name); // ✅ Tìm item
-                if (item) handleApprove(name, "Duyệt", item.total); // ✅ Truyền đúng total
-              }
+            Object.entries(checkedItems).forEach(([name, v]) => {
+              if (v) handleApprove(name, "Duyệt");
             });
           }}
-          className={`px-4 py-2 rounded ${
-            Object.values(checkedItems).filter(Boolean).length > 0
-              ? "bg-green-500 text-white"
-              : "bg-gray-300 text-gray-600 cursor-not-allowed"
-          }`}
         >
           Duyệt
-        </button>
+        </Button>
 
-        <button
-          disabled={Object.values(checkedItems).filter(Boolean).length === 0}
+        <Button
+          danger
+          disabled={!selectedCount}
           onClick={async () => {
-            const selected = Object.entries(checkedItems).filter(([_, v]) => v);
-            if (selected.length === 0) return;
+            const reason = prompt("Nhập lý do:");
+            if (!reason) return;
 
-            const reason = prompt("Nhập lý do trả lại:");
-            if (!reason || reason.trim() === "") {
-              toast.warn("Không có lý do, hủy thao tác.");
-              return;
-            }
-
-            for (let [name, isChecked] of selected) {
-              const item = data.find((i) => i.name === name);
-              await handleApprove(name, "Trả lại", reason);
+            for (let [name, v] of Object.entries(checkedItems)) {
+              if (v) await handleApprove(name, "Trả lại", reason);
             }
           }}
-          className={`px-4 py-2 rounded ml-2 ${
-            Object.values(checkedItems).filter(Boolean).length > 0
-              ? "bg-red-500 text-white"
-              : "bg-gray-300 text-gray-600 cursor-not-allowed"
-          }`}
         >
           Trả lại
-        </button>
-        <div className="font-semibold mb-2 ">Tổng: {data.length}</div>
-      </div>
+        </Button>
 
-      <table className="w-full border-collapse">
-        <thead className="bg-gray-200">
-          <tr>
-            <th className="border p-2 border-black text-center">
-              <input
-                type="checkbox"
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  const allChecked = {};
-                  data.forEach((item) => {
-                    allChecked[item.name] = checked;
-                  });
-                  setCheckedItems(allChecked);
-                }}
-                checked={
-                  data.length > 0 &&
-                  data.every((item) => checkedItems[item.name])
-                }
-              />
-            </th>
-            {[
-              "STT",
-              "Ngày",
-              "Mã NV",
-              "Họ tên",
-              "Bộ phận",
-              "Phòng ban",
-              "Chủ đề",
-              "Total",
-              "Rank",
-              "Phân loại",
-            ].map((label) => (
-              <th key={label} className="border p-2 border-black">
-                {label}
-              </th>
-            ))}
-            <th className="border p-2 border-black">Lý do trả lại</th>
-            <th className="border p-2 border-black">Trạng thái</th>
-            <th className="border p-2 border-black">Hành động</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.length > 0 ? (
-            data.map((item, index) => (
-              <tr key={item.name}>
-                <td className="border p-2 border-black text-center">
-                  <input
-                    type="checkbox"
-                    checked={!!checkedItems[item.name]}
-                    onChange={() => handleCheck(item.name)}
-                  />
-                </td>
-                <td className="border p-2 border-black">{index + 1}</td>
-                <td className="border p-2 border-black">{item.ngay}</td>
-                <td className="border p-2 border-black">{item.ma_nv}</td>
-                <td className="border p-2 border-black">{item.ho_ten}</td>
-                <td className="border border-black p-2">{item.bo_phan}</td>
-                <td className="border border-black p-2">{item.phong_ban}</td>
-                <td className="border p-2 border-black">{item.chu_de}</td>
-                <td className="border p-2 border-black">{item.total}</td>
-                <td className="border p-2 border-black">{item.rank}</td>
-                <td className="border p-2 border-black">{item.hieu_qua}</td>
-                <td className="border p-2 border-black">{item.reason}</td>
-                <td className="border p-2 border-black text-center">
-                  {item.tp_duyet}
-                </td>
-                <td className="border p-2 border-black">
-                  <button
-                    onClick={() => setSelectedName(item.name)}
-                    className="text-blue-600 underline"
-                  >
-                    Xem
-                  </button>
-                </td>
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan="10" className="text-center p-4 text-gray-500">
-                Không có dữ liệu
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+        <b>Tổng: {data.length}</b>
+      </Space>
+
+      <Table
+        columns={columns}
+        dataSource={data}
+        rowKey="name"
+        bordered
+        pagination={false}
+        scroll={{ x: "max-content", y: 520 }}
+      />
 
       {selectedName && (
-        <ChitietKz name={selectedName} onClose={handleCloseEdit} />
+        <ChitietKz
+          name={selectedName}
+          onClose={() => {
+            setSelectedName(null);
+            fetchData();
+          }}
+        />
       )}
     </div>
   );

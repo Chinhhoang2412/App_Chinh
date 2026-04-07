@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from "react";
-import ChitietKz from "../Crud/ChitietKz";
+import { Table, Button, DatePicker, Input, Space, message } from "antd";
+import dayjs from "dayjs";
 import * as XLSX from "xlsx";
-import { toast } from "react-toastify";
+import ChitietKz from "../Crud/ChitietKz";
 
 const Check = () => {
   const [originalData, setOriginalData] = useState([]);
   const [data, setData] = useState([]);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
-  const [checkedItems, setCheckedItems] = useState({});
+  const [fromDate, setFromDate] = useState(null);
+  const [toDate, setToDate] = useState(null);
+  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedName, setSelectedName] = useState(null);
 
   const [filterMaNv, setFilterMaNv] = useState("");
@@ -17,21 +18,13 @@ const Check = () => {
   const [filterPhongBan, setFilterPhongBan] = useState("");
 
   useEffect(() => {
-    const now = new Date();
-    const firstDay = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      1
-    ).toLocaleDateString("en-CA");
-    const today = now.toLocaleDateString("en-CA");
-    setFromDate(firstDay);
-    setToDate(today);
+    const now = dayjs();
+    setFromDate(now.startOf("month"));
+    setToDate(now);
   }, []);
 
   useEffect(() => {
-    if (fromDate && toDate) {
-      fetchData();
-    }
+    if (fromDate && toDate) fetchData();
   }, [fromDate, toDate]);
 
   useEffect(() => {
@@ -48,16 +41,20 @@ const Check = () => {
       const matchPhongBan = item.phong_ban
         ?.toLowerCase()
         .includes(filterPhongBan.toLowerCase());
+
       return matchMaNv && matchBoPhan && matchRank && matchPhongBan;
     });
 
     setData(filtered);
-  }, [originalData, filterMaNv, filterBoPhan, filterRank]);
+  }, [originalData, filterMaNv, filterBoPhan, filterRank, filterPhongBan]);
 
   const fetchData = async () => {
+    const fromDateValue = fromDate.format("YYYY-MM-DD");
+    const toDateValue = toDate.format("YYYY-MM-DD");
+
     const filters = JSON.stringify([
-      ["ngay", ">=", fromDate],
-      ["ngay", "<=", toDate],
+      ["ngay", ">=", fromDateValue],
+      ["ngay", "<=", toDateValue],
       ["kz_duyet", "in", ["Duyệt", "Chờ duyệt"]],
     ]);
 
@@ -81,62 +78,50 @@ const Check = () => {
       "check",
     ]);
 
-    const response = await fetch(
+    const res = await fetch(
       `https://apps.htmp.vn:444/api/resource/Kaizen?limit=1000&fields=${fields}&filters=${filters}`,
       {
-        method: "GET",
         headers: {
           Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
-          "Content-Type": "application/json",
         },
       }
     );
 
-    const result = await response.json();
+    const result = await res.json();
     let data = Array.isArray(result.data) ? result.data : [];
 
-    // Sắp xếp theo total giảm dần
+    // sort
     data.sort((a, b) => b.total - a.total);
 
-    // Lấy top 5%
-    const top5PercentCount = Math.max(1, Math.ceil(data.length * 0.05));
-    const top5Data = data.slice(0, top5PercentCount);
+    // top 5%
+    const top5 = Math.max(1, Math.ceil(data.length * 0.05));
+    const topData = data.slice(0, top5);
 
-    // Chỉ giữ rank E trở lên
     const validRanks = ["D", "E", "SA", "SB", "SC", "SD", "SE"];
-    const filtered = top5Data.filter((item) =>
-      validRanks.includes(item.rank?.toUpperCase())
+    const filtered = topData.filter((i) =>
+      validRanks.includes(i.rank?.toUpperCase())
     );
 
     setOriginalData(filtered);
   };
 
-  const handleCheckAllToggle = (checked) => {
-    const newChecked = {};
-    data.forEach((item) => {
-      newChecked[item.name] = checked;
-    });
-    setCheckedItems(newChecked);
-  };
-
   const handleAction = async (value) => {
-    const selected = Object.entries(checkedItems).filter(([_, v]) => v);
-    if (selected.length === 0) {
-      toast.warn("Chưa chọn dòng nào");
+    if (!selectedRowKeys.length) {
+      message.warning("Chưa chọn dòng nào");
       return;
     }
 
     let reason = "";
 
     if (value === "NG") {
-      reason = window.prompt("Nhập lý do (reason) cho NG:", "");
+      reason = prompt("Nhập lý do:");
       if (reason === null) return;
     }
 
-    for (const [name] of selected) {
+    for (const name of selectedRowKeys) {
       const body =
         value === "NG"
-          ? { check: value, tp_duyet: "Trả lại", reason: reason }
+          ? { check: value, tp_duyet: "Trả lại", reason }
           : { check: value };
 
       await fetch(`https://apps.htmp.vn:444/api/resource/Kaizen/${name}`, {
@@ -149,189 +134,151 @@ const Check = () => {
       });
     }
 
-    toast.success(`Đã cập nhật !`);
+    message.success("Đã cập nhật!");
+    setSelectedRowKeys([]);
     fetchData();
   };
 
   const exportToExcel = () => {
-      if (!data || data.length === 0) {
-        toast.warn("Không có dữ liệu để xuất Excel!");
-        return;
-      }
-  
-      const exportData = data.map((item, index) => ({
-        STT: index + 1,
-        Ngày: item.ngay,
-        "Mã NV": item.ma_nv,
-        "Họ tên": item.ho_ten,
-        "Bộ phận": item.bo_phan,
-        "Phòng ban": item.phong_ban,
-        "Chủ đề": item.chu_de,
-        Total: item.total,
-        Rank: item.rank,
-        "Phân loại": item.hieu_qua,
-        "Lý do trả lại": item.reason,
-        "Trạng thái": item.tp_duyet,
-      }));
-  
-      const worksheet = XLSX.utils.json_to_sheet(exportData);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Kaizen");
-  
-      // Ghi file trực tiếp (không cần file-saver)
-      XLSX.writeFile(workbook, `Kaizen_${fromDate}_to_${toDate}.xlsx`);
-    };
+    if (!data.length) {
+      message.warning("Không có dữ liệu");
+      return;
+    }
 
-  const allChecked =
-    data.length > 0 && data.every((item) => checkedItems[item.name]);
-  const someChecked = data.some((item) => checkedItems[item.name]);
+    const exportData = data.map((item, i) => ({
+      STT: i + 1,
+      Ngày: item.ngay,
+      "Mã NV": item.ma_nv,
+      "Họ tên": item.ho_ten,
+      "Bộ phận": item.bo_phan,
+      "Phòng ban": item.phong_ban,
+      "Chủ đề": item.chu_de,
+      Total: item.total,
+      Rank: item.rank,
+      "Phân loại": item.hieu_qua,
+      "Trạng thái": item.check,
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Kaizen");
+
+    XLSX.writeFile(wb, "Kaizen.xlsx");
+  };
+
+  const columns = [
+    { title: "STT", render: (_, __, i) => i + 1, align: "center", width: "3%" },
+    { title: "Ngày", dataIndex: "ngay", align: "center", width: "5%" },
+    { title: "Mã NV", dataIndex: "ma_nv", align: "center", width: "5%" },
+    { title: "Họ tên", dataIndex: "ho_ten", align: "center", width: "10%" },
+    { title: "Bộ phận", dataIndex: "bo_phan", align: "center", width: "10%" },
+    {
+      title: "Phòng ban",
+      dataIndex: "phong_ban",
+      align: "center",
+      width: "10%",
+    },
+    { title: "Chủ đề", dataIndex: "chu_de", align: "center", width: "15%" },
+    { title: "Total", dataIndex: "total", align: "center", width: "5%" },
+    { title: "Rank", dataIndex: "rank", align: "center", width: "5%" },
+    { title: "Phân loại", dataIndex: "hieu_qua", align: "center", width: "5%" },
+    {
+      title: "Giảm NS",
+      dataIndex: "giam_nhan_su",
+      align: "center",
+      width: "5%",
+    },
+    {
+      title: "Giảm chi phí",
+      render: (_, r) => r.giam_chi_phi?.toLocaleString() || 0,
+      align: "center",
+      width: "5%",
+    },
+    {
+      title: "Giảm time",
+      dataIndex: "giam_time",
+      align: "center",
+      width: "5%",
+    },
+    {
+      title: "Giảm DT",
+      dataIndex: "giam_dien_tich",
+      align: "center",
+      width: "5%",
+    },
+    { title: "Lợi ích", dataIndex: "loi_ich", align: "center", width: "10%" },
+    { title: "Check", dataIndex: "check", align: "center", width: "5%" },
+    {
+      title: "Hành động",
+      render: (_, r) => (
+        <Button type="link" onClick={() => setSelectedName(r.name)}>
+          Xem
+        </Button>
+      ),
+      align: "center",
+      width: "5%",
+    },
+  ];
 
   return (
     <div>
-      <div className="mb-4 flex gap-4 flex-wrap items-center">
-        <label>Từ:</label>
-        <input
-          type="date"
-          value={fromDate}
-          onChange={(e) => setFromDate(e.target.value)}
-          className="border px-2 py-1 rounded"
-        />
-        <label>Đến:</label>
-        <input
-          type="date"
-          value={toDate}
-          onChange={(e) => setToDate(e.target.value)}
-          className="border px-2 py-1 rounded"
-        />
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Space>
+          <span>Từ ngày:</span>
+          <DatePicker
+            value={fromDate}
+            onChange={setFromDate}
+            format="DD/MM/YYYY"
+          />
+        </Space>
 
-        <input
-          type="text"
+        <Space>
+          <span>Đến ngày:</span>
+          <DatePicker value={toDate} onChange={setToDate} format="DD/MM/YYYY" />
+        </Space>
+
+        <Input
           placeholder="Mã NV"
           value={filterMaNv}
           onChange={(e) => setFilterMaNv(e.target.value)}
-          className="border px-2 py-1 rounded"
         />
-        {/* <input
-          type="text"
-          placeholder="Bộ phận"
-          value={filterBoPhan}
-          onChange={(e) => setFilterBoPhan(e.target.value)}
-          className="border px-2 py-1 rounded"
-        /> */}
-        <input
-          type="text"
+        <Input
           placeholder="Phòng ban"
           value={filterPhongBan}
           onChange={(e) => setFilterPhongBan(e.target.value)}
-          className="border px-2 py-1 rounded"
         />
-        <input
-          type="text"
+        <Input
           placeholder="Rank"
           value={filterRank}
           onChange={(e) => setFilterRank(e.target.value)}
-          className="border px-2 py-1 rounded"
         />
 
-        <button
-          onClick={exportToExcel}
-          className="bg-green-500 text-white px-4 py-2 rounded"
-        >
-          Xuất Excel
-        </button>
+        <Button onClick={exportToExcel}>Xuất Excel</Button>
 
-        <button
-          onClick={() => handleAction("OK")}
-          className="bg-green-500 text-white px-4 py-2 rounded"
-        >
+        <Button type="primary" onClick={() => handleAction("OK")}>
           OK
-        </button>
-        <button
-          onClick={() => handleAction("NG")}
-          className="bg-red-500 text-white px-4 py-2 rounded"
-        >
+        </Button>
+        <Button danger onClick={() => handleAction("NG")}>
           NG
-        </button>
-        <div className="font-semibold">Tổng: {data.length}</div>
-      </div>
+        </Button>
 
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="bg-gray-200">
-            <th className="border border-black p-2 text-center">
-              <input
-                type="checkbox"
-                checked={allChecked}
-                ref={(el) => {
-                  if (el) el.indeterminate = someChecked && !allChecked;
-                }}
-                onChange={(e) => handleCheckAllToggle(e.target.checked)}
-              />
-            </th>
-            <th className="border border-black p-2">STT</th>
-            <th className="border border-black p-2">Ngày</th>
-            <th className="border border-black p-2">Mã NV</th>
-            <th className="border border-black p-2">Họ tên</th>
-            <th className="border border-black p-2">Bộ phận</th>
-            <th className="border border-black p-2">Phòng ban</th>
-            <th className="border border-black p-2">Chủ đề</th>
-            <th className="border border-black p-2">Total</th>
-            <th className="border border-black p-2">Rank</th>
-            <th className="border border-black p-2">Phân loại</th>
-            <th className="border border-black p-2">Giảm nhân sự(người)</th>
-            <th className="border border-black p-2">Giảm chi phí(vnđ)</th>
-            <th className="border border-black p-2">Giảm thời gian(h)</th>
-            <th className="border border-black p-2">Giảm diện tích(m2)</th>
-            <th className="border border-black p-2">Lợi ích khác</th>
-            <th className="border border-black p-2">Kiểm tra</th>
-            <th className="border border-black p-2">Hành động</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((item, index) => (
-            <tr key={item.name}>
-              <td className="border border-black p-2 text-center">
-                <input
-                  type="checkbox"
-                  checked={!!checkedItems[item.name]}
-                  onChange={() =>
-                    setCheckedItems((prev) => ({
-                      ...prev,
-                      [item.name]: !prev[item.name],
-                    }))
-                  }
-                />
-              </td>
-              <td className="border border-black p-2">{index + 1}</td>
-              <td className="border border-black p-2">{item.ngay}</td>
-              <td className="border border-black p-2">{item.ma_nv}</td>
-              <td className="border border-black p-2">{item.ho_ten}</td>
-              <td className="border border-black p-2">{item.bo_phan}</td>
-              <td className="border border-black p-2">{item.phong_ban}</td>
-              <td className="border border-black p-2">{item.chu_de}</td>
-              <td className="border border-black p-2">{item.total}</td>
-              <td className="border border-black p-2">{item.rank}</td>
-              <td className="border border-black p-2">{item.hieu_qua}</td>
-              <td className="border border-black p-2">{item.giam_nhan_su}</td>
-              <td className="border border-black p-2">
-                {item.giam_chi_phi?.toLocaleString() || 0}
-              </td>
-              <td className="border border-black p-2">{item.giam_time}</td>
-              <td className="border border-black p-2">{item.giam_dien_tich}</td>
-              <td className="border border-black p-2">{item.loi_ich}</td>
-              <td className="border border-black p-2">{item.check || ""}</td>
-              <td className="border border-black p-2 text-center">
-                <button
-                  onClick={() => setSelectedName(item.name)}
-                  className="bg-blue-500 text-white px-2 py-1 rounded"
-                >
-                  Xem
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <b>Tổng: {data.length}</b>
+      </Space>
+
+      <Table
+        className="compact-antd-table"
+        rowKey="name"
+        columns={columns}
+        dataSource={data}
+        bordered
+        pagination={false}
+        scroll={{ x: "none", y: 520 }}
+        rowSelection={{
+          columnWidth: "2%",
+          selectedRowKeys,
+          onChange: setSelectedRowKeys,
+        }}
+      />
 
       {selectedName && (
         <ChitietKz name={selectedName} onClose={() => setSelectedName(null)} />

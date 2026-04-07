@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from "react";
 import ChitietKz from "../Crud/ChitietKz";
+import { Table, Input, DatePicker, Button, Space, Tag } from "antd";
+import dayjs from "dayjs";
 import * as XLSX from "xlsx";
+import { EyeOutlined } from "@ant-design/icons";
 
 const ApproveBP = () => {
   const [originalData, setOriginalData] = useState([]);
   const [data, setData] = useState([]);
   const [user, setUser] = useState(null);
   const [selectedName, setSelectedName] = useState(null);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [fromDate, setFromDate] = useState(null);
+  const [toDate, setToDate] = useState(null);
 
   const [filterMaNv, setFilterMaNv] = useState("");
   const [filterBoPhan, setFilterBoPhan] = useState("");
@@ -16,17 +19,11 @@ const ApproveBP = () => {
 
   useEffect(() => {
     const stored = localStorage.getItem("employee");
-    if (stored) {
-      setUser(JSON.parse(stored));
-    }
+    if (stored) setUser(JSON.parse(stored));
 
-    const now = new Date();
-    const firstDayDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    const firstDay = firstDayDate.toLocaleDateString("en-CA");
-    const today = now.toLocaleDateString("en-CA");
-
-    setFromDate(firstDay);
-    setToDate(today);
+    const now = dayjs();
+    setFromDate(now.startOf("month"));
+    setToDate(now);
   }, []);
 
   useEffect(() => {
@@ -37,33 +34,40 @@ const ApproveBP = () => {
 
   useEffect(() => {
     const filtered = originalData.filter((item) => {
-      const matchMaNv = item.ma_nv
-        ?.toLowerCase()
-        .includes(filterMaNv.toLowerCase());
-      const matchBoPhan = item.bo_phan
-        ?.toLowerCase()
-        .includes(filterBoPhan.toLowerCase());
-      const matchRank = item.rank
-        ?.toLowerCase()
-        .includes(filterRank.toLowerCase());
-      return matchMaNv && matchBoPhan && matchRank;
+      return (
+        item.ma_nv?.toLowerCase().includes(filterMaNv.toLowerCase()) &&
+        item.bo_phan?.toLowerCase().includes(filterBoPhan.toLowerCase()) &&
+        item.rank?.toLowerCase().includes(filterRank.toLowerCase())
+      );
     });
 
     setData(filtered);
   }, [originalData, filterMaNv, filterBoPhan, filterRank]);
 
   const fetchData = async () => {
-    const pb = user?.phong_ban
+    const phongBan = user.phong_ban
       ?.replace(/^Phòng\s*/i, "")
       ?.toUpperCase()
       ?.trim();
 
-    const filter = [
-      ["ngay", ">=", fromDate],
-      ["ngay", "<=", toDate],
-      ["phong_ban", "=", pb],
+    const boPhan = user.bo_phan?.toLowerCase().trim();
+
+    let queryFilters = [
+      ["ngay", ">=", fromDate.format("YYYY-MM-DD")],
+      ["ngay", "<=", toDate.format("YYYY-MM-DD")],
       ["tp_duyet", "=", "Duyệt"],
     ];
+
+    // 👇 chỉ can thiệp khi là SẢN XUẤT
+    if (phongBan === "SẢN XUẤT") {
+      if (boPhan === "khuôn" || boPhan === "kỹ thuật") {
+        queryFilters.push(["phong_ban", "=", boPhan.toUpperCase()]);
+      } else {
+        queryFilters.push(["phong_ban", "=", phongBan]);
+      }
+    } else {
+      queryFilters.push(["phong_ban", "=", phongBan]);
+    }
 
     const filters = encodeURIComponent(JSON.stringify(filter));
 
@@ -133,130 +137,127 @@ const ApproveBP = () => {
 
     XLSX.utils.book_append_sheet(workbook, worksheet, "Kaizen_Da_Duyet_BP");
 
-    const fileName = `Kaizen_BP_${fromDate}_den_${toDate}.xlsx`;
+    const fileName = `Kaizen.xlsx`;
     XLSX.writeFile(workbook, fileName);
   };
 
+  const columns = [
+    { title: "STT", render: (_, __, i) => i + 1, width: "2%", align: "center" },
+    { title: "Ngày", dataIndex: "ngay", width: "4%", align: "center" },
+    { title: "Mã NV", dataIndex: "ma_nv", width: "4%", align: "center" },
+    { title: "Họ tên", dataIndex: "ho_ten", width: "4%", align: "center" },
+    { title: "Bộ phận", dataIndex: "bo_phan", width: "4%", align: "center" },
+    {
+      title: "Phòng ban",
+      dataIndex: "phong_ban",
+      width: "4%",
+      align: "center",
+    },
+    { title: "Chủ đề", dataIndex: "chu_de", width: "14%", align: "center" },
+    { title: "Total", dataIndex: "total", width: "4%", align: "center" },
+    { title: "Rank", dataIndex: "rank", width: "4%", align: "center" },
+    { title: "Phân loại", dataIndex: "hieu_qua", width: "4%", align: "center" },
+    {
+      title: "Giảm NS",
+      dataIndex: "giam_nhan_su",
+      width: "4%",
+      align: "center",
+    },
+    {
+      title: "Giảm chi phí",
+      dataIndex: "giam_chi_phi",
+      width: "4%",
+      align: "center",
+    },
+    {
+      title: "Giảm time",
+      dataIndex: "giam_time",
+      width: "4%",
+      align: "center",
+    },
+    {
+      title: "Giảm DT",
+      dataIndex: "giam_dien_tich",
+      width: "4%",
+      align: "center",
+    },
+    { title: "Lợi ích", dataIndex: "loi_ich", width: "14%", align: "center" },
+    {
+      title: "Trạng thái",
+      dataIndex: "tp_duyet",
+      render: (val) => <Tag color="green">{val}</Tag>,
+      width: "4%",
+      align: "center",
+    },
+    {
+      title: "Hành động",
+      render: (_, record) => (
+        <Button
+          type="link"
+          onClick={() => setSelectedName(record.name)}
+          icon={<EyeOutlined />}
+        />
+      ),
+      width: "4%",
+      align: "center",
+    },
+  ];
+
   return (
     <div>
-      <div className="mb-4 flex flex-wrap justify-between gap-4 items-center">
-        <div className="flex gap-2 items-center flex-wrap">
-          <label>Từ:</label>
-          <input
-            type="date"
+      {/* FILTER */}
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Space>
+          <span>Từ ngày:</span>
+          <DatePicker
             value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="border rounded px-2 py-1"
+            onChange={setFromDate}
+            format="DD/MM/YYYY"
           />
-          <label>Đến:</label>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="border rounded px-2 py-1"
-          />
+        </Space>
 
-          <input
-            type="text"
-            placeholder="Mã NV"
-            value={filterMaNv}
-            onChange={(e) => setFilterMaNv(e.target.value)}
-            className="border rounded px-2 py-1"
-          />
+        <Space>
+          <span>Đến ngày:</span>
+          <DatePicker value={toDate} onChange={setToDate} format="DD/MM/YYYY" />
+        </Space>
 
-          <input
-            type="text"
-            placeholder="Bộ phận"
-            value={filterBoPhan}
-            onChange={(e) => setFilterBoPhan(e.target.value)}
-            className="border rounded px-2 py-1"
-          />
+        <Input
+          placeholder="Mã NV"
+          value={filterMaNv}
+          onChange={(e) => setFilterMaNv(e.target.value)}
+        />
 
-          <input
-            type="text"
-            placeholder="Rank"
-            value={filterRank}
-            onChange={(e) => setFilterRank(e.target.value)}
-            className="border rounded px-2 py-1"
-          />
+        <Input
+          placeholder="Bộ phận"
+          value={filterBoPhan}
+          onChange={(e) => setFilterBoPhan(e.target.value)}
+        />
+
+        <Input
+          placeholder="Rank"
+          value={filterRank}
+          onChange={(e) => setFilterRank(e.target.value)}
+        />
+
+        <Button type="primary" onClick={handleExportExcel}>
+          Xuất Excel
+        </Button>
+
+        <div>
+          <b>Tổng: {data.length}</b>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="font-semibold">Tổng: {data.length}</div>
-          <button
-            onClick={handleExportExcel}
-            className="bg-green-500 hover:bg-blue-500 text-white px-4 py-2 rounded font-semibold"
-          >
-            Xuất Excel
-          </button>
-        </div>
-      </div>
+      </Space>
 
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="bg-gray-200">
-            <th className="border border-black p-2">STT</th>
-            <th className="border border-black p-2">Ngày</th>
-            <th className="border border-black p-2">Mã NV</th>
-            <th className="border border-black p-2">Họ tên</th>
-            <th className="border border-black p-2">Bộ phận</th>
-            <th className="border border-black p-2">Phòng ban</th>
-            <th className="border border-black p-2">Chủ đề</th>
-            <th className="border border-black p-2">Total</th>
-            <th className="border border-black p-2">Rank</th>
-            <th className="border border-black p-2">Phân loại</th>
-            <th className="border border-black p-2">Giảm nhân sự(người)</th>
-            <th className="border border-black p-2">Giảm chi phí(vnđ)</th>
-            <th className="border border-black p-2">Giảm thời gian(h)</th>
-            <th className="border border-black p-2">Giảm diện tích(m2)</th>
-            <th className="border border-black p-2">Lợi ích khác</th>
-            <th className="border border-black p-2">Trạng thái</th>
-            <th className="border border-black p-2">Hành động</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {data.length > 0 ? (
-            data.map((item, index) => (
-              <tr key={item.name}>
-                <td className="border border-black p-2">{index + 1}</td>
-                <td className="border border-black p-2">{item.ngay}</td>
-                <td className="border border-black p-2">{item.ma_nv}</td>
-                <td className="border border-black p-2">{item.ho_ten}</td>
-                <td className="border border-black p-2">{item.bo_phan}</td>
-                <td className="border border-black p-2">{item.phong_ban}</td>
-                <td className="border border-black p-2">{item.chu_de}</td>
-                <td className="border border-black p-2">{item.total}</td>
-                <td className="border border-black p-2">{item.rank}</td>
-                <td className="border border-black p-2">{item.hieu_qua}</td>
-                <td className="border border-black p-2">{item.giam_nhan_su}</td>
-                <td className="border border-black p-2">{item.giam_chi_phi}</td>
-                <td className="border border-black p-2">{item.giam_time}</td>
-                <td className="border border-black p-2">
-                  {item.giam_dien_tich}
-                </td>
-                <td className="border border-black p-2">{item.loi_ich}</td>
-                <td className="border font-bold text-green-500 border-black p-2">
-                  {item.tp_duyet}
-                </td>
-                <td className="border border-black p-2">
-                  <button
-                    onClick={() => setSelectedName(item.name)}
-                    className="text-blue-600 underline"
-                  >
-                    Xem
-                  </button>
-                </td>
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan="17" className="text-center p-4">
-                Không có dữ liệu
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      {/* TABLE */}
+      <Table
+        className="compact-antd-table"
+        bordered
+        columns={columns}
+        dataSource={data}
+        rowKey="name"
+        scroll={{ y: 520 }}
+        pagination={false}
+      />
 
       {selectedName && (
         <ChitietKz name={selectedName} onClose={() => setSelectedName(null)} />

@@ -18,6 +18,12 @@ import { DataContext, DataProvider } from "../ContextAPI/DataContext";
 import Sidebar from "../Menu/SideBar";
 import SpecMay from "./DungMay/SpecMay";
 
+import { Layout, Button, Tooltip, Typography, Space } from "antd";
+import { BarChartOutlined, HistoryOutlined } from "@ant-design/icons";
+
+const { Header } = Layout;
+const { Text } = Typography;
+
 const CallingSystem = () => {
   const [activeButton, setActiveButton] = useState("DỪNG MÁY");
   const [selectedForm, setSelectedForm] = useState(null);
@@ -94,42 +100,13 @@ const CallingSystem = () => {
   return (
     <DataProvider>
       <div className="flex flex-col ">
-        <div className="bg-purple-600 flex items-center justify-between p-1">
+        {/* <div className="bg-purple-600 flex items-center justify-between p-1">
           <div
             className="flex items-center gap-2 relative"
             onMouseEnter={() => setShowSidebar(true)}
             onMouseLeave={() => setShowSidebar(false)}
           >
-            {/* Nút quay lại */}
-            <button className="text-white">
-              <Link to="/chon-may-duc">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-8 w-8"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-              </Link>
-            </button>
-
-            {/* Nút Home (hover để mở Sidebar) */}
-            <FontAwesomeIcon
-              icon={faHome}
-              className="h-8 w-8 text-white hover:text-yellow-300 cursor-pointer"
-            />
-
-            {/* Sidebar */}
-            <Sidebar showSidebar={showSidebar} handleLogout={handleLogout} />
           </div>
-          <span className="text-white text-4xl font-bold">CALLING SYSTEM</span>
           <div className="bg-blue-500 font-bold text-white text-2xl py-1 px-2 rounded-md ">
             {baoCao || "Ngày"}
           </div>
@@ -149,16 +126,50 @@ const CallingSystem = () => {
               />
             </Link>
           </button>
-          {/* <button
-            title="Đăng xuất"
-            className="h-10 w-10 rounded-lg bg-white mr-6"
-            onClick={handleLogout}
+        </div> */}
+        <div
+          style={{
+            background: "#7e22ce",
+            padding: "4px 16px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          {/* LEFT */}
+          <div
+            onMouseEnter={() => setShowSidebar(true)}
+            onMouseLeave={() => setShowSidebar(false)}
+          />
+
+          {/* CENTER */}
+          <Text
+            style={{
+              background: "#3b82f6",
+              color: "#fff",
+              fontWeight: 600,
+              fontSize: 18,
+              padding: "4px 12px",
+              borderRadius: 6,
+            }}
           >
-            <FontAwesomeIcon
-              className="h-8 w-8 text-gray-600"
-              icon={faSignOutAlt}
-            />
-          </button> */}
+            {baoCao || "Ngày"}
+          </Text>
+
+          {/* RIGHT */}
+          <Space>
+            <Tooltip title="Thống kê">
+              <Link to="/thong-ke">
+                <Button shape="circle" icon={<BarChartOutlined />} />
+              </Link>
+            </Tooltip>
+
+            <Tooltip title="Lịch sử">
+              <Link to="/history">
+                <Button shape="circle" icon={<HistoryOutlined />} />
+              </Link>
+            </Tooltip>
+          </Space>
         </div>
         <div>
           <div className="grid grid-cols-11 gap-1 m-1">

@@ -5,6 +5,7 @@ import { logout } from "../Utils/auth";
 
 const Header = ({ title = "Tiêu đề", userName = "", onGoBack = null }) => {
   const isDev = import.meta.env.DEV;
+  const MENU_URL = "https://apps.htmp.vn/system-2";
 
   const getStoredUserName = () => {
     try {
@@ -60,8 +61,12 @@ const Header = ({ title = "Tiêu đề", userName = "", onGoBack = null }) => {
     if (onGoBack) {
       onGoBack();
     } else {
-      window.location.href = "https://apps.htmp.vn/system-2";
+      window.history.back();
     }
+  };
+
+  const handleGoToMenu = () => {
+    window.location.href = MENU_URL;
   };
 
   return (
@@ -103,6 +108,10 @@ const Header = ({ title = "Tiêu đề", userName = "", onGoBack = null }) => {
               </Typography.Text>
             </div>
           )}
+
+          <Button type="default" size="middle" onClick={handleGoToMenu}>
+            Menu
+          </Button>
 
           {isDev && (
             <Button

@@ -109,16 +109,7 @@ const TabCon = () => {
       <div className="flex-1 p-6 bg-white">
         <div className="flex justify-between items-center mb-4">
           <h1 className="text-2xl font-semibold">{selectedTab}</h1>
-          <div className="flex-row text-center gap-3">
-            <button onClick={handleLogout} title="Đăng xuất">
-              <FontAwesomeIcon
-                className="h-6 text-gray-700"
-                icon={faSignOutAlt}
-              />
-            </button> 
-             <div className="text-blue-500">Xin chào {user.ho_va_ten}</div>
-
-          </div>
+          
         </div>
         <div>{renderContent()}</div>
       </div>

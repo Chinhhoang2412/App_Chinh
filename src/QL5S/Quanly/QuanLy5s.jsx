@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import KetQua5s from "./KetQua5s";
 import QuanLyBaoCao from "./QuanLyBaoCao"; // <-- 1. IMPORT MỚI
-import Header from "../Components/Header.jsx";
 
 const QuanLy5s = () => {
   // --- STATE ---
@@ -128,7 +127,7 @@ const QuanLy5s = () => {
         </div>
       </header>
 
-      <Header title="Thông tin nhân viên" />
+      {/* <Header title="Thông tin nhân viên" /> */}
 
       {/* Main Grid */}
       <main className="flex-1 p-8 overflow-y-auto">

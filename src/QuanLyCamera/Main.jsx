@@ -141,7 +141,7 @@ const App = () => {
       {
         title: "STT",
         key: "stt",
-        width: 80,
+        width: "6.35%",
         render: (_, __, index) => index + 1,
       },
       {
@@ -159,7 +159,7 @@ const App = () => {
         ),
         dataIndex: "ten_cam",
         key: "ten_cam",
-        width: 260,
+        width: "20.63%",
         render: (value) => value || "-",
       },
       {
@@ -177,7 +177,7 @@ const App = () => {
         ),
         dataIndex: "dau",
         key: "dau",
-        width: 180,
+        width: "14.29%",
         render: (value) => value || "-",
       },
       {
@@ -195,7 +195,7 @@ const App = () => {
         ),
         dataIndex: "kenh",
         key: "kenh",
-        width: 160,
+        width: "12.7%",
         render: (value) => value || "-",
       },
       {
@@ -213,7 +213,7 @@ const App = () => {
         ),
         dataIndex: "ip",
         key: "ip",
-        width: 220,
+        width: "17.46%",
         render: (value) => <Text code>{value || "-"}</Text>,
       },
       {
@@ -231,7 +231,7 @@ const App = () => {
         ),
         dataIndex: "goc_nhin",
         key: "goc_nhin",
-        width: 360,
+        width: "28.57%",
         render: (value) => value || "-",
       },
     ],
@@ -284,11 +284,7 @@ const App = () => {
               rowKey={(record, index) => record.name || `${record.ip}-${index}`}
               columns={columns}
               dataSource={sortedAndFilteredData}
-              pagination={{
-                pageSize: 50,
-                showSizeChanger: true,
-                pageSizeOptions: [20, 50, 100, 200],
-              }}
+              pagination={false}
               scroll={{ x: 1200, y: 520 }}
               locale={{
                 emptyText: (

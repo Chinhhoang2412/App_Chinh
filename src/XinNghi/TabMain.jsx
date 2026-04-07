@@ -43,13 +43,7 @@ const TabMain = () => {
           <Sidebar showSidebar={showSidebar} handleLogout={handleLogout} />
         </div>
         <h1 className="text-white text-2xl font-bold">ĐƠN XIN NGHỈ</h1>
-        {user && (
-          <div className="flex items-center gap-2">
-            <span className="text-blue-200 italic text-sm">
-              Xin chào, {user.ho_va_ten}
-            </span>
-          </div>
-        )}
+        
       </div>
       <div className="flex border-b border-gray-300 mb-4">
         <button

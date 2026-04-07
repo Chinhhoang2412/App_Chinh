@@ -6,21 +6,52 @@ import "react-medium-image-zoom/dist/styles.css";
 const EditKz = ({ name, onClose }) => {
   const [data, setData] = useState(null);
   const [edit, setEdit] = useState({});
-  const [tempImages, setTempImages] = useState({});
+  const [tempImg, setTempImg] = useState({
+    anh_truoc: "",
+    anh_sau: "",
+  });
   const [user, setUser] = useState(null);
+
+  const uploadImage = async (file, fieldName) => {
+    const body = new FormData();
+    body.append("image", file);
+
+    const res = await fetch("https://apps.htmp.vn:445/api/upload-temp-kaizen", {
+      method: "POST",
+      body,
+    });
+
+    const result = await res.json();
+    setTempImg((prev) => ({ ...prev, [fieldName]: result.fileName }));
+  };
 
   useEffect(() => {
     const storedUser = JSON.parse(localStorage.getItem("employee"));
     setUser(storedUser);
   }, []);
 
-  const canEdit =
-    user &&
-    data &&
-    (user.ma_nv === data.ma_nv ||
-      ["Trưởng phòng", "Phó phòng", "Giám sát", "Giám sát cấp cao"].includes(
-        user.chuc_danh
-      ));
+  useEffect(() => {
+    const handlePaste = (e) => {
+      if (e.clipboardData && e.clipboardData.items) {
+        const items = e.clipboardData.items;
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.type.indexOf("image") !== -1) {
+            const file = item.getAsFile();
+            const previewUrl = URL.createObjectURL(file);
+
+            setTempImages((prev) => ({
+              ...prev,
+              anh_truoc: [...prev.anh_truoc, { file, previewUrl }],
+            }));
+          }
+        }
+      }
+    };
+
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, []);
 
   const fetchDetail = async () => {
     const response = await fetch(
@@ -85,35 +116,6 @@ const EditKz = ({ name, onClose }) => {
     setEdit({ ...updatedEdit, total, rank });
   };
 
-  const uploadTempImage = async (file) => {
-    const body = new FormData();
-    body.append("image", file);
-
-    const res = await fetch("https://apps.htmp.vn:445/api/upload-temp-kaizen", {
-      method: "POST",
-      body,
-    });
-
-    const result = await res.json();
-    return result.fileName;
-  };
-
-  const commitImage = async (fileName) => {
-    if (!fileName) return null;
-
-    const res = await fetch(
-      "https://apps.htmp.vn:445/api/commit-kaizen-image",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileName }),
-      }
-    );
-
-    const result = await res.json();
-    return result.imagePath;
-  };
-
   const handleSave = async () => {
     if (!canEdit) {
       toast.warning("Bạn không có quyền chỉnh sửa cải tiến này!");
@@ -123,25 +125,24 @@ const EditKz = ({ name, onClose }) => {
       toast.warning("Không thể chỉnh sửa vì cải tiến đã được duyệt.");
       return;
     }
+    const commitImg = async (fileName) => {
+      if (!fileName) return "";
 
-    if (edit.rank !== "A" && !edit.giam_chi_phi) {
-      toast.error("Rank này bắt buộc nhập giảm chi phí!");
-      return;
-    }
+      const res = await fetch(
+        "https://apps.htmp.vn:445/api/commit-kaizen-image",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fileName }),
+        }
+      );
 
-    let newAnhTruoc = null;
-    let newAnhSau = null;
+      const result = await res.json();
+      return result.imagePath;
+    };
 
-    // upload temp trước
-    if (tempImages.anh_truoc) {
-      const fileName = await uploadTempImage(tempImages.anh_truoc.file);
-      newAnhTruoc = await commitImage(fileName);
-    }
-
-    if (tempImages.anh_sau) {
-      const fileName = await uploadTempImage(tempImages.anh_sau.file);
-      newAnhSau = await commitImage(fileName);
-    }
+    const anhTruocUrl = await commitImg(tempImg.anh_truoc);
+    const anhSauUrl = await commitImg(tempImg.anh_sau);
 
     const response = await fetch(
       `https://apps.htmp.vn:444/api/resource/Kaizen/${name}`,
@@ -175,8 +176,9 @@ const EditKz = ({ name, onClose }) => {
           ma_khuon: edit.ma_khuon,
           ma_sp: edit.ma_sp,
           nhan_rong: edit.nhan_rong,
-          anh_truoc: newAnhTruoc || data?.anh_truoc,
-          anh_sau: newAnhSau || data?.anh_sau,
+
+          anh_truoc: anhTruocUrl || data.anh_truoc,
+          anh_sau: anhSauUrl || data.anh_sau,
         }),
       }
     );
@@ -199,12 +201,11 @@ const EditKz = ({ name, onClose }) => {
     return parseInt(raw || 0);
   };
 
-  const handleImageChange = (e, field) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const previewUrl = URL.createObjectURL(file);
-    setTempImages((prev) => ({ ...prev, [field]: { file, previewUrl } }));
-  };
+  const canEdit =
+    user &&
+    data &&
+    (user.ma_nv === data.ma_nv ||
+      ["Trưởng phòng", "Phó phòng"].includes(user.chuc_danh));
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
@@ -320,48 +321,59 @@ const EditKz = ({ name, onClose }) => {
         </div>
 
         <div className="grid grid-cols-2 text-center">
-          <div>
-            <p>
-              <strong>Trước cải tiến:</strong>
-            </p>
-            <Zoom>
-              <img
-                src={
-                  tempImages.anh_truoc
-                    ? tempImages.anh_truoc.previewUrl
-                    : `https://apps.htmp.vn:445${data?.anh_truoc}`
-                }
-                className="h-24"
+          {/* ẢNH TRƯỚC */}
+          {data?.anh_truoc && (
+            <div>
+              <p>
+                <strong>Trước cải tiến:</strong>
+              </p>
+
+              <Zoom>
+                <img
+                  src={
+                    tempImg.anh_truoc
+                      ? `https://apps.htmp.vn:445/temp-kaizen/${tempImg.anh_truoc}`
+                      : `https://apps.htmp.vn:445${data?.anh_truoc}`
+                  }
+                  className="h-40 mx-auto"
+                />
+              </Zoom>
+
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => uploadImage(e.target.files[0], "anh_truoc")}
+                className="mt-2"
               />
-            </Zoom>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => handleImageChange(e, "anh_truoc")}
-              className="mt-2"
-            />
-          </div>
-          <div>
-            <p>
-              <strong>Sau cải tiến:</strong>
-            </p>
-            <Zoom>
-              <img
-                src={
-                  tempImages.anh_sau
-                    ? tempImages.anh_sau.previewUrl
-                    : `https://apps.htmp.vn:445${data?.anh_sau}`
-                }
-                className="h-24"
+            </div>
+          )}
+
+          {/* ẢNH SAU */}
+          {data?.anh_sau && (
+            <div>
+              <p>
+                <strong>Sau cải tiến:</strong>
+              </p>
+
+              <Zoom>
+                <img
+                  src={
+                    tempImg.anh_sau
+                      ? `https://apps.htmp.vn:445/temp-kaizen/${tempImg.anh_sau}`
+                      : `https://apps.htmp.vn:445${data?.anh_sau}`
+                  }
+                  className="h-40 mx-auto"
+                />
+              </Zoom>
+
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => uploadImage(e.target.files[0], "anh_sau")}
+                className="mt-2"
               />
-            </Zoom>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => handleImageChange(e, "anh_sau")}
-              className="mt-2"
-            />
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2 mt-4">
@@ -442,7 +454,6 @@ const EditKz = ({ name, onClose }) => {
               className="p-2 w-full border rounded"
             />
           </div>
-
           <div className="">
             <div>Chi phí đầu tư (vnđ) :</div>
             <input
