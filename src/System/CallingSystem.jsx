@@ -100,33 +100,6 @@ const CallingSystem = () => {
   return (
     <DataProvider>
       <div className="flex flex-col ">
-        {/* <div className="bg-purple-600 flex items-center justify-between p-1">
-          <div
-            className="flex items-center gap-2 relative"
-            onMouseEnter={() => setShowSidebar(true)}
-            onMouseLeave={() => setShowSidebar(false)}
-          >
-          </div>
-          <div className="bg-blue-500 font-bold text-white text-2xl py-1 px-2 rounded-md ">
-            {baoCao || "Ngày"}
-          </div>
-          <button title="Thống kê" className="h-10 w-10 rounded-lg bg-white">
-            <Link to="/thong-ke">
-              <FontAwesomeIcon
-                className="h-8 w-8 text-orange-500"
-                icon={faChartSimple}
-              />
-            </Link>
-          </button>
-          <button title="Lịch sử" className="h-10 w-10 rounded-lg bg-white">
-            <Link to="/history">
-              <FontAwesomeIcon
-                className="h-8 w-8 text-cyan-700"
-                icon={faHistory}
-              />
-            </Link>
-          </button>
-        </div> */}
         <div
           style={{
             background: "#7e22ce",

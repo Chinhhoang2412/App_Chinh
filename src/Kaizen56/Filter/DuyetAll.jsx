@@ -43,13 +43,8 @@ const DuyetAll = () => {
     let filter = [
       ["ngay", ">=", fromDate],
       ["ngay", "<=", toDate],
-      ["kz_duyet", "=", "Chờ duyệt"]
+      ["kz_duyet", "=", "Chờ duyệt"],
     ];
-
-    const pb = getPhongBan();
-    if (pb === "CẢI TIẾN") {
-      filter.push(["kz_duyet", "=", "Chờ duyệt"]);
-    }
 
     const filters = JSON.stringify(filter);
 
@@ -105,7 +100,7 @@ const DuyetAll = () => {
     for (let name of selectedNames) {
       let updatePayload = {};
 
-      if (pb === "CẢI TIẾN") {
+      if (pb.includes("CẢI TIẾN")) {
         updatePayload = {
           kaizen: fullName,
           kz_duyet: "Duyệt",
@@ -145,7 +140,7 @@ const DuyetAll = () => {
     for (let name of selectedNames) {
       let updatePayload = {};
 
-      if (pb === "CẢI TIẾN") {
+      if (pb.includes("CẢI TIẾN")) {
         updatePayload = {
           Approver: "",
           tp_duyet: "Trả lại",
@@ -174,7 +169,7 @@ const DuyetAll = () => {
     const pb = getPhongBan();
     const cd = getChucDanh();
 
-    if (pb === "CẢI TIẾN") return "kz_duyet";
+    if (pb.includes("CẢI TIẾN")) return "kz_duyet";
     if (cd === "TRƯỞNG PHÒNG") return "tp_duyet";
     return null;
   };
@@ -238,6 +233,11 @@ const DuyetAll = () => {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Kaizen");
     XLSX.writeFile(workbook, `DuyetAll_${fromDate}_to_${toDate}.xlsx`);
+  };
+
+  const mapTrangThai = (status) => {
+    if (status === "Chờ duyệt") return "Chờ kiểm tra";
+    return status;
   };
 
   return (
@@ -306,7 +306,7 @@ const DuyetAll = () => {
               : "bg-gray-300 text-gray-600 cursor-not-allowed"
           }`}
         >
-          Duyệt
+          Kiểm tra
         </button>
 
         <button
@@ -401,7 +401,7 @@ const DuyetAll = () => {
                       : ""
                   }`}
                 >
-                  {getDuyetStatus(item)}
+                  {mapTrangThai(getDuyetStatus(item))}
                 </td>
                 <td className="border border-black p-2">
                   <button

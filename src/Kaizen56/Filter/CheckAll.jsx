@@ -193,6 +193,12 @@ const CheckAll = () => {
     data.length > 0 && data.every((item) => checkedItems[item.name]);
   const someChecked = data.some((item) => checkedItems[item.name]);
 
+  const mapTrangThai = (status) => {
+    if (status === "Chờ duyệt") return "Chờ kiểm tra";
+    if (status === "Duyệt") return "Đã kiểm tra";
+    return status || "";
+  };
+
   return (
     <div>
       <div className="mb-4 flex gap-4 flex-wrap items-center">
@@ -322,18 +328,23 @@ const CheckAll = () => {
               <td className="border border-black p-2">{item.rank}</td>
               <td className="border border-black p-2">{item.hieu_qua}</td>
               <td className="border border-black p-2">{item.giam_nhan_su}</td>
-              <td className="border border-black p-2">{item.giam_chi_phi.toLocaleString()}</td>
+              <td className="border border-black p-2">
+                {item.giam_chi_phi.toLocaleString()}
+              </td>
               <td className="border border-black p-2">{item.giam_time}</td>
               <td className="border border-black p-2">{item.giam_dien_tich}</td>
               <td className="border border-black p-2">{item.loi_ich}</td>
-              <td className="border border-black p-2 text-red-600">{item.reason || ""}</td>
+              <td className="border border-black p-2 text-red-600">
+                {item.reason || ""}
+              </td>
               <td
                 className={`border border-black p-2 font-semibold
                   ${item.kz_duyet === "Trả lại" ? "text-red-600" : ""}
                   ${item.kz_duyet === "Duyệt" ? "text-green-600" : ""}
+                  ${item.kz_duyet === "Chờ duyệt" ? "text-yellow-600" : ""}
                 `}
               >
-                {item.kz_duyet || ""}
+                {mapTrangThai(item.kz_duyet)}
               </td>
               <td className="border border-black p-2">{item.kz_date}</td>
 

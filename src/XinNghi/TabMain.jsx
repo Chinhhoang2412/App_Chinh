@@ -30,21 +30,6 @@ const TabMain = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between bg-blue-600 p-2 rounded-md mb-2">
-        <div
-          className="flex items-center gap-2 relative"
-          onMouseEnter={() => setShowSidebar(true)}
-          onMouseLeave={() => setShowSidebar(false)}
-        >
-          <FontAwesomeIcon
-            icon={faHome}
-            className="h-7 w-7 text-white hover:text-yellow-300 cursor-pointer"
-          />
-          <Sidebar showSidebar={showSidebar} handleLogout={handleLogout} />
-        </div>
-        <h1 className="text-white text-2xl font-bold">ĐƠN XIN NGHỈ</h1>
-        
-      </div>
       <div className="flex border-b border-gray-300 mb-4">
         <button
           className={`px-4 py-2 font-medium ${

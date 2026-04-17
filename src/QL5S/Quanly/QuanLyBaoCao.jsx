@@ -1,26 +1,27 @@
 import React, { useState } from 'react';
 
 // 1. IMPORT COMPONENT TỪ THƯ MỤC CON
-import BieuGhiChepDaoTaoYThuc from './QuanLyMauBaoCao/BieuGhiChepDaoTaoYThuc';
+import DaoTaoThayDoiCaiTien from './QuanLyMauBaoCao/DaoTaoThayDoiCaiTien';
 import KeHoachDanhGiaNoiBo from './QuanLyMauBaoCao/KeHoachDanhGiaNoBo';
 import QuanLy10PhutDauNgay from './QuanLyMauBaoCao/QuanLy10PhutDauNgay';
 import KeHoachDanhGiaYThuc from './QuanLyMauBaoCao/KeHoachDanhGiaYThuc';
-import DanhGiaNangLuc from './QuanLyMauBaoCao/DanhGiaNangLuc'; // 🟢 Bổ sung Import mới
+import DanhGiaNangLuc from './QuanLyMauBaoCao/DanhGiaNangLuc';
+import Hangmuc5s from './QuanLyMauBaoCao/HangMuc5S'; // 🟢 Thêm component mới
+import CaiTien5S from './QuanLyMauBaoCao/CaiTien5S';
 
 const QuanLyBaoCao = ({ onBack }) => {
   // --- STATE ---
-  // Mặc định vào là chọn "Biểu ghi chép đào tạo" (Hoặc IS A cũ của bạn)
-  const [selectedZone, setSelectedZone] = useState("Biểu ghi chép đào tạo");
+  const [selectedZone, setSelectedZone] = useState("Đào tạo thay đổi cải tiến");
 
   // --- CONFIG ---
-  // 🟢 Đã đổi "IS E" thành "Đánh giá năng lực"
   const zones = [
-    "Biểu ghi chép đào tạo", 
+    "Đào tạo thay đổi cải tiến",
     "Kế hoạch đánh giá nội bộ", 
     "Checksheet 10 phút", 
     "Kế hoạch đánh giá ý thức", 
     "Đánh giá năng lực", 
-    "IS F", 
+    "Hạng mục 5s", // 🟢 Đã thêm nút mới
+    "Cải tiến 5S",
     "IS G", 
     "IS H"
   ];
@@ -34,22 +35,13 @@ const QuanLyBaoCao = ({ onBack }) => {
 
   // --- RENDER CONTENT BODY ---
   const renderBody = () => {
-    if (selectedZone === "Biểu ghi chép đào tạo") {
-      return <BieuGhiChepDaoTaoYThuc />;
-    }
-    if (selectedZone === "Kế hoạch đánh giá nội bộ") {
-      return <KeHoachDanhGiaNoiBo />;
-    }
-    if (selectedZone === "Checksheet 10 phút") {
-      return <QuanLy10PhutDauNgay />;
-    }
-    if (selectedZone === "Kế hoạch đánh giá ý thức") {
-      return <KeHoachDanhGiaYThuc />;
-    }
-    // 🟢 Xử lý hiển thị Component mới
-    if (selectedZone === "Đánh giá năng lực") {
-      return <DanhGiaNangLuc />;
-    }
+    if (selectedZone === "Đào tạo thay đổi cải tiến") return <DaoTaoThayDoiCaiTien />;
+    if (selectedZone === "Kế hoạch đánh giá nội bộ") return <KeHoachDanhGiaNoiBo />;
+    if (selectedZone === "Checksheet 10 phút") return <QuanLy10PhutDauNgay />;
+    if (selectedZone === "Kế hoạch đánh giá ý thức") return <KeHoachDanhGiaYThuc />;
+    if (selectedZone === "Đánh giá năng lực") return <DanhGiaNangLuc />;
+    if (selectedZone === "Hạng mục 5s") return <Hangmuc5s />; // 🟢 Render tab mới
+    if (selectedZone === "Cải tiến 5S") return <CaiTien5S />;
 
     // Các nút khác -> Hiển thị Placeholder
     return (
@@ -68,61 +60,63 @@ const QuanLyBaoCao = ({ onBack }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans flex flex-col animate-in fade-in slide-in-from-right-4 duration-300">
+    <div className="h-screen bg-gray-50 font-sans flex flex-col animate-in fade-in slide-in-from-right-4 duration-300 overflow-hidden">
       
-      {/* --- HEADER --- */}
-      <header className="bg-white border-b border-gray-200 px-6 py-3 shadow-sm sticky top-0 z-20">
-        <div className="flex items-center justify-between">
-          
-          {/* CỤM TRÁI */}
-          <div className="flex items-center gap-4 shrink-0">
-            <button 
-              onClick={onBack}
-              className="p-2 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors"
-              title="Quay lại Dashboard"
-            >
-              <Icons.ArrowLeft className="w-6 h-6" />
-            </button>
-            <div className="h-8 w-px bg-gray-300"></div>
-            <div className="flex items-center gap-3">
-              <div className="bg-green-600 p-2 rounded-lg text-white shadow-sm">
-                <Icons.FileText className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="text-lg font-bold text-gray-800 leading-tight">Nhập Báo Cáo</h1>
-                <p className="text-[11px] text-gray-500 font-medium">Tạo báo cáo quản trị mới</p>
-              </div>
+      {/* --- TOP HEADER --- */}
+      <header className="bg-white border-b border-gray-200 px-6 py-3 shadow-sm shrink-0 z-20">
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={onBack}
+            className="p-2 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors"
+            title="Quay lại Dashboard"
+          >
+            <Icons.ArrowLeft className="w-6 h-6" />
+          </button>
+          <div className="h-8 w-px bg-gray-300"></div>
+          <div className="flex items-center gap-3">
+            <div className="bg-green-600 p-2 rounded-lg text-white shadow-sm">
+              <Icons.FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-gray-800 leading-tight">Nhập Báo Cáo</h1>
+              <p className="text-[11px] text-gray-500 font-medium">Tạo & Quản lý các loại báo cáo</p>
             </div>
           </div>
-
-          {/* CỤM PHẢI: BUTTONS */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 hide-scrollbar">
-             {zones.map((zone) => (
-               <button
-                 key={zone}
-                 onClick={() => setSelectedZone(zone)}
-                 className={`
-                    px-4 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap border shadow-sm
-                    ${selectedZone === zone 
-                      ? 'bg-green-600 text-white border-green-600 shadow-md transform scale-105' 
-                      : 'bg-white text-gray-600 border-gray-200 hover:bg-green-50 hover:text-green-700 hover:border-green-200'
-                    }
-                 `}
-               >
-                 {zone}
-               </button>
-             ))}
-          </div>
-
         </div>
       </header>
 
-      {/* --- CONTENT BODY --- */}
-      <main className="flex-1 p-6 overflow-y-auto">
-        <div className=" mx-auto">
-            {renderBody()}
-        </div>
-      </main>
+      {/* --- MAIN LAYOUT (SIDEBAR TRÁI + CONTENT PHẢI) --- */}
+      <div className="flex flex-1 overflow-hidden">
+        
+        {/* SIDEBAR BÊN TRÁI */}
+        <aside className="w-64 bg-white border-r border-gray-200 flex flex-col shrink-0 overflow-y-auto custom-scrollbar">
+          <div className="p-4 flex flex-col gap-2">
+            {zones.map((zone) => (
+              <button
+                key={zone}
+                onClick={() => setSelectedZone(zone)}
+                className={`
+                  w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition-all
+                  ${selectedZone === zone 
+                    ? 'bg-green-50 text-green-700 border-l-4 border-green-600 shadow-sm' 
+                    : 'bg-transparent text-gray-600 border-l-4 border-transparent hover:bg-gray-50 hover:text-gray-900'
+                  }
+                `}
+              >
+                {zone}
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        {/* CONTENT BODY BÊN PHẢI */}
+        <main className="flex-1 p-6 overflow-y-auto bg-gray-50/50 custom-scrollbar">
+          <div className="max-w-7xl mx-auto h-full">
+              {renderBody()}
+          </div>
+        </main>
+        
+      </div>
     </div>
   );
 };

@@ -278,27 +278,43 @@ const Home = () => {
           />
         </div>
 
-        <div className="flex bg-white">
-          <div className="bg-red-300 text-center text-black font-bold h-12 w-1/3 items-center flex justify-center border border-black rounded">
-            VP tầng 3
-          </div>
-          <div className="text-center text-3xl font-bold text-dark-400 h-12 w-1/3 items-center flex justify-center  rounded">
-            TẦNG 2
-          </div>
-          <div className="bg-red-300 text-center text-black font-bold h-12 w-1/3 items-center flex justify-center border border-black rounded">
-            Phòng Đào tạo
-          </div>
-        </div>
-        <div className="flex flex-row gap-5 p-6 ">
-          <Tab21
-            checkboxState={checkboxState}
-            updateCheckboxState={setCheckboxState}
-          />
-          <Tab22
-            checkboxState={checkboxState}
-            updateCheckboxState={setCheckboxState}
-          />
-        </div>
+        <Row gutter={8} align="middle">
+          <Col span={8}>
+            <div className="h-12 flex items-center justify-center bg-blue-300 rounded border">
+              <Text strong>VP tầng 3</Text>
+            </div>
+          </Col>
+
+          <Col span={8}>
+            <div className="h-12 flex items-center justify-center">
+              <Text strong style={{ fontSize: 20, color: "#3b82f6" }}>
+                TẦNG 2
+              </Text>
+            </div>
+          </Col>
+
+          <Col span={8}>
+            <div className="h-12 flex items-center justify-center bg-blue-300 rounded border">
+              <Text strong>Phòng Đào tạo</Text>
+            </div>
+          </Col>
+        </Row>
+
+        <Row gutter={16} style={{ padding: 24 }}>
+          <Col xs={24} md={12}>
+            <Tab21
+              checkboxState={checkboxState}
+              updateCheckboxState={setCheckboxState}
+            />
+          </Col>
+
+          <Col xs={24} md={12}>
+            <Tab22
+              checkboxState={checkboxState}
+              updateCheckboxState={setCheckboxState}
+            />
+          </Col>
+        </Row>
       </div>
     </div>
   );

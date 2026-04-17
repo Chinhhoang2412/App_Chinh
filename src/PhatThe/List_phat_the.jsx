@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faChartSimple, faList, faPlus } from "@fortawesome/free-solid-svg-icons";
+import {
+  faChartSimple,
+  faList,
+  faPlus,
+} from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
 import Phat_the from "./Phat_the"; // Import dialog
 import { toast } from "react-toastify";
 import Chi_tiet_phat_the from "./Chi_tiet";
+import { Space } from "antd";
 
 const List_phat_the = () => {
   const [showDialog, setShowDialog] = useState(false); // State để hiển thị dialog
@@ -15,68 +20,77 @@ const List_phat_the = () => {
     bo_phan: "",
     pic_ho_ten: "",
   });
-  
+
   const [showDetailDialog, setShowDetailDialog] = useState(false); // State để hiển thị dialog chi tiết
   const [selectedItem, setSelectedItem] = useState(null);
 
-    const fetchData = async (queryFilters) => {
-      try {
-        const query = new URLSearchParams({
-          filters: JSON.stringify(queryFilters),
-          fields: JSON.stringify([
-            "name", "pic_ma_nv", "pic_ho_ten", 
-            "zone", "bo_phan", "the_do", 
-            "the_vang", "creation", "ly_do_phat"
-          ]),
-        });
+  const fetchData = async (queryFilters) => {
+    try {
+      const query = new URLSearchParams({
+        filters: JSON.stringify(queryFilters),
+        fields: JSON.stringify([
+          "name",
+          "pic_ma_nv",
+          "pic_ho_ten",
+          "zone",
+          "bo_phan",
+          "the_do",
+          "the_vang",
+          "creation",
+          "ly_do_phat",
+        ]),
+      });
 
-        const response = await fetch(
-          `https://apps.htmp.vn:444/api/resource/Phat the PIC?${query.toString()}`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-        const result = await response.json();
-        setDataList(result.data);
-        if (result.data.length === 0) {
-          toast.info("Không có dữ liệu phù hợp.");
+      const response = await fetch(
+        `https://apps.htmp.vn:444/api/resource/Phat the PIC?${query.toString()}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
+            "Content-Type": "application/json",
+          },
         }
-      } catch (error) {
-        toast.error("Lỗi khi tải dữ liệu.");
+      );
+      const result = await response.json();
+      setDataList(result.data);
+      if (result.data.length === 0) {
+        toast.info("Không có dữ liệu phù hợp.");
       }
-    };
+    } catch (error) {
+      toast.error("Lỗi khi tải dữ liệu.");
+    }
+  };
 
-    useEffect(() => {
-      const queryFilters = [];
-  
-      if (filters.ngay) queryFilters.push(["creation", "like", `${filters.ngay}%`]);
-      if (filters.zone) queryFilters.push(["zone", "like", `%${filters.zone}%`]);
-      if (filters.bo_phan) queryFilters.push(["bo_phan", "like", `%${filters.bo_phan}%`]);
-      if (filters.pic_ho_ten) queryFilters.push(["pic_ho_ten", "like", `%${filters.pic_ho_ten}%`]);
-  
-      fetchData(queryFilters);
-    }, [filters]);
+  useEffect(() => {
+    const queryFilters = [];
 
-    const handleFilterChange = (e) => {
-      const { name, value } = e.target;
-      setFilters((prev) => ({
-        ...prev,
-        [name]: value,
-      }));
-    };
+    if (filters.ngay)
+      queryFilters.push(["creation", "like", `${filters.ngay}%`]);
+    if (filters.zone) queryFilters.push(["zone", "like", `%${filters.zone}%`]);
+    if (filters.bo_phan)
+      queryFilters.push(["bo_phan", "like", `%${filters.bo_phan}%`]);
+    if (filters.pic_ho_ten)
+      queryFilters.push(["pic_ho_ten", "like", `%${filters.pic_ho_ten}%`]);
 
-    const formatDate = (dateString) => {
-      const date = new Date(dateString); // Tạo đối tượng Date từ chuỗi
-      const day = String(date.getDate()).padStart(2, "0"); // Lấy ngày và thêm số 0 nếu cần
-      const month = String(date.getMonth() + 1).padStart(2, "0"); // Tháng bắt đầu từ 0 nên cần +1
-      const year = date.getFullYear(); // Lấy năm
-    
-      return `${day}/${month}/${year}`; // Trả về chuỗi theo định dạng dd/mm/yyyy
-    };
+    fetchData(queryFilters);
+  }, [filters]);
+
+  const handleFilterChange = (e) => {
+    const { name, value } = e.target;
+    setFilters((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const formatDate = (dateString) => {
+    const date = new Date(dateString); // Tạo đối tượng Date từ chuỗi
+    const day = String(date.getDate()).padStart(2, "0"); // Lấy ngày và thêm số 0 nếu cần
+    const month = String(date.getMonth() + 1).padStart(2, "0"); // Tháng bắt đầu từ 0 nên cần +1
+    const year = date.getFullYear(); // Lấy năm
+
+    return `${day}/${month}/${year}`; // Trả về chuỗi theo định dạng dd/mm/yyyy
+  };
 
   const openDetailDialog = (item) => {
     setSelectedItem(item); // Set the selected item
@@ -85,36 +99,21 @@ const List_phat_the = () => {
 
   return (
     <div className="flex flex-col h-screen">
-      <div className="bg-purple-600 flex items-center justify-between p-2">
-        <button className="text-white">
-          <Link to="/">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
+      <div className="flex items-center justify-end p-2">
+        <Space>
+          <Link
+            to="/thong-ke-phat-the"
+            className="bg-blue-500 font-bold text-white text-2xl py-1 px-2 rounded-md "
+          >
+            <FontAwesomeIcon icon={faChartSimple} />
           </Link>
-        </button>
-        <span></span>
-        <span className="text-white text-4xl font-bold">PHẠT THẺ 5S</span>
-        <Link to='/thong-ke-phat-the' className="bg-blue-500 font-bold text-white text-2xl py-1 px-2 rounded-md ">
-          <FontAwesomeIcon icon={faChartSimple} />
-        </Link>
-        <button
-          onClick={() => setShowDialog(true)} // Hiển thị dialog khi bấm Add
-          className="bg-blue-500 font-bold text-white text-1xl py-1 px-2 rounded-md "
-        >
-          <FontAwesomeIcon icon={faPlus} /> Thêm mới
-        </button>
+          <button
+            onClick={() => setShowDialog(true)} // Hiển thị dialog khi bấm Add
+            className="bg-blue-500 font-bold text-white text-1xl py-1 px-2 rounded-md "
+          >
+            <FontAwesomeIcon icon={faPlus} /> Thêm mới
+          </button>
+        </Space>
       </div>
 
       <div className="bg-gray-100 p-4 mt-2 rounded-md">
@@ -192,7 +191,9 @@ const List_phat_the = () => {
                 <td className="border px-4 py-2">{item.bo_phan}</td>
                 <td className="border px-4 py-2">{item.zone}</td>
                 <td className="border px-4 py-2">{item.pic_ma_nv}</td>
-                <td className="border px-4 py-2 text-left">{item.pic_ho_ten}</td>
+                <td className="border px-4 py-2 text-left">
+                  {item.pic_ho_ten}
+                </td>
                 <td className="border px-4 py-2 text-center">
                   {item.the_vang ? (
                     <span className="inline-block w-8 h-4 bg-yellow-300"></span>
@@ -213,7 +214,7 @@ const List_phat_the = () => {
                     onClick={() => openDetailDialog(item)} // Hiển thị dialog chi tiết khi bấm
                     className="bg-blue-500 text-white px-2 py-1 rounded-md"
                   >
-                    <FontAwesomeIcon icon={faList}/>
+                    <FontAwesomeIcon icon={faList} />
                   </button>
                 </td>
               </tr>
@@ -226,7 +227,6 @@ const List_phat_the = () => {
       {showDialog && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
           <div className="bg-white p-4 rounded-md w-full max-w-3xl">
-            
             <Phat_the onClose={() => setShowDialog(false)} />
           </div>
         </div>

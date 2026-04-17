@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import UploadKHSX from "./UploadKHSX";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { DatePicker, Select, Button, Space, Tooltip } from "antd";
 import {
-  faDownload,
-  faList,
-  faUpload,
-} from "@fortawesome/free-solid-svg-icons";
-import { Link, useLocation } from "react-router-dom";
+  UploadOutlined,
+  DownloadOutlined,
+  UnorderedListOutlined,
+  FileExcelOutlined,
+} from "@ant-design/icons";
+import dayjs from "dayjs";
+import { Link } from "react-router-dom";
 import Menu from "./Menu/Menu";
 import * as XLSX from "xlsx";
 import columns from "./Column";
@@ -140,8 +142,8 @@ const ViewKHSX = () => {
     fetchData();
   }, [selectedDate, selectedVer]);
 
-  const handleDateChange = (e) => {
-    setSelectedDate(e.target.value);
+  const handleDateChange = (date, dateString) => {
+    setSelectedDate(dateString);
   };
 
   const handleToggle = (key) => {
@@ -233,97 +235,86 @@ const ViewKHSX = () => {
 
   return (
     <div className="bg-gray-100 min-h-screen">
-      <div className="flex flex-row h-16 p-2 items-center justify-between  bg-yellow-200 w-full">
-        <Link to="/">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-8 w-8 hover:bg-gray-300 rounded-full"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M15 19l-7-7 7-7"
-            />
-          </svg>
-        </Link>
+      <div className="p-2 w-full">
+        <Space wrap align="center" className="w-full justify-between">
+          {/* LEFT GROUP */}
+          <Space wrap>
+            {/* Date */}
+            <Space>
+              <span>Ngày:</span>
+              <DatePicker
+                value={selectedDate ? dayjs(selectedDate) : null}
+                onChange= {handleDateChange}
+              />
+            </Space>
 
-        <div className="flex items-center gap-1">
-          <div>Ngày:</div>
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={handleDateChange}
-            className="p-2 border rounded shadow-sm"
-          />
-        </div>
-        <div className="flex items-center gap-1">
-          <div>Version:</div>
-          <select
-            value={selectedVer}
-            onChange={(e) => setSelectedVer(e.target.value)}
-            className="p-2 border rounded shadow-sm"
-            disabled={!selectedDate}
-          >
-            {listVer.map((i) => (
-              <option key={i.name} value={i.name}>
-                {i.version}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          onClick={() => setShowColumnSelector(!showColumnSelector)}
-          className="p-2 bg-white text-black rounded shadow hover:bg-gray-300"
-        >
-          <FontAwesomeIcon className="h-6" icon={faList} />
-        </button>
+            {/* Version */}
+            <Space>
+              <span>Version:</span>
+              <Select
+                value={selectedVer}
+                onChange={(value) => setSelectedVer(value)}
+                style={{ width: 160 }}
+                disabled={!selectedDate}
+                options={listVer.map((i) => ({
+                  label: i.version,
+                  value: i.name,
+                }))}
+              />
+            </Space>
+          </Space>
 
-        <button
-          onClick={handleExportExcel}
-          className="p-2 rounded bg-white text-black hover:bg-green-600"
-        >
-          Export Excel
-        </button>
+          {/* RIGHT GROUP */}
+          <Space wrap>
+            {/* Column toggle */}
+            <Tooltip title="Chọn cột">
+              <Button
+                icon={<UnorderedListOutlined />}
+                onClick={() => setShowColumnSelector(!showColumnSelector)}
+              />
+            </Tooltip>
 
-        <Link
-          to="/lich-su-revise"
-          className="p-2 rounded font-bold bg-white text-black hover:bg-gray-300"
-        >
-          Lịch sử Revise
-        </Link>
+            {/* Export */}
+            <Button
+              icon={<FileExcelOutlined />}
+              style={{
+                backgroundColor: "#217346",
+                borderColor: "#217346",
+                color: "#fff",
+              }}
+              onClick={handleExportExcel}
+            >
+              Xuất Excel
+            </Button>
+            {/* Links */}
+            <Link to="/lich-su-revise">
+              <Button>Lịch sử Revise</Button>
+            </Link>
 
-        <Link
-          to="/calling-system"
-          className="p-2 rounded font-bold bg-white text-black hover:bg-gray-300"
-        >
-          Calling system
-        </Link>
+            <Link to="/calling-system">
+              <Button>Calling system</Button>
+            </Link>
 
-        <div className="flex gap-2">
-          <button
-            onClick={() => setShowUpload(!showUpload)}
-            className="p-2 rounded bg-white text-black hover:bg-blue-700"
-          >
-            <FontAwesomeIcon className="h-6" icon={faUpload} />
-          </button>
-          <button
-            onClick={handleDownload}
-            className="p-2 rounded bg-white text-black hover:bg-blue-700"
-          >
-            <FontAwesomeIcon className="h-6" icon={faDownload} />
-          </button>
-        </div>
-        <button
-          onClick={() => setShowAddKHSX(true)}
-          className="rounded p-2 text-white bg-red-500 hover:bg-red-600"
-        >
-          Thêm KHSX
-        </button>
+            {/* Upload / Download */}
+            <Tooltip title="Upload">
+              <Button
+                icon={<UploadOutlined />}
+                onClick={() => setShowUpload(!showUpload)}
+              />
+            </Tooltip>
+
+            <Tooltip title="Download">
+              <Button icon={<DownloadOutlined />} onClick={handleDownload} />
+            </Tooltip>
+
+            {/* Add */}
+            <Button type="primary" danger onClick={() => setShowAddKHSX(true)}>
+              Thêm KHSX
+            </Button>
+          </Space>
+        </Space>
       </div>
+
       {showUpload && (
         <UploadKHSX
           onClose={() => setShowUpload(false)}

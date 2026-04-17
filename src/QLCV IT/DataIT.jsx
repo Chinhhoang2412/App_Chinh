@@ -21,7 +21,7 @@ const BPPS = [
   ];
   
   const ListNV = [
-    "Ngô Tiến Thành",
+    "Nguyễn Văn Bình",
     "Nguyễn Bá Thành",
     "Bùi Thị Mai",
   ];

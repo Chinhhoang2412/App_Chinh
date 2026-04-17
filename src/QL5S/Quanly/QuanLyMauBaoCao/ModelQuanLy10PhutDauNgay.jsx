@@ -17,15 +17,15 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredNewStaff, setFilteredNewStaff] = useState([]);
 
-  // 🟢 STATES MỚI: QUẢN LÝ KHO HẠNG MỤC CHUNG
+  // 🟢 STATES QUẢN LÝ KHO HẠNG MỤC CHUNG
   const [localMasterHm, setLocalMasterHm] = useState([]);
   const [showHangMucModal, setShowHangMucModal] = useState(false);
-  const [hangMucView, setHangMucView] = useState('list'); // 'list' | 'create'
+  const [hangMucView, setHangMucView] = useState('list'); 
   const [hmSearchTerm, setHmSearchTerm] = useState('');
   const [newHmData, setNewHmData] = useState({ hang_muc: '', cach_thuc: '' });
   const [isSavingHm, setIsSavingHm] = useState(false);
+  const [editingHm, setEditingHm] = useState(null); 
 
-  // Khởi tạo danh sách hạng mục cục bộ từ prop truyền vào
   useEffect(() => {
     setLocalMasterHm(masterHangMuc || []);
   }, [masterHangMuc]);
@@ -41,10 +41,11 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
     return `https://apps.htmp.vn:445${cleanPath}`; 
   };
 
+  // 🟢 ĐÃ SỬA: Bổ sung lấy ten_nv và bo_phan trực tiếp từ API
   const fetchConfigList = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/resource/${encodeURIComponent(DOCTYPE_CONFIG)}?fields=["name","ma_nv"]&limit_page_length=None`, {
+      const res = await fetch(`${BASE_URL}/api/resource/${encodeURIComponent(DOCTYPE_CONFIG)}?fields=["name","ma_nv","ten_nv","bo_phan"]&limit_page_length=None`, {
         headers: { 'Authorization': TOKEN }
       });
       const result = await res.json();
@@ -60,20 +61,26 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
     setEditingConfig({
       isNew: true,
       ma_nv: '',
+      ten_nv: '',
+      bo_phan: '',
       hang_muc_ql: [],
       table_anh: []
     });
   };
 
   const handleNewStaffInput = (val) => {
-    setEditingConfig({ ...editingConfig, ma_nv: val.toUpperCase() });
+    setEditingConfig({ ...editingConfig, ma_nv: val.toUpperCase(), ten_nv: '', bo_phan: '' });
     if (val.length > 1) {
       const keyword = val.toLowerCase();
       const suggestions = allStaff
-        .filter(s => 
-          (s.manv?.toLowerCase().includes(keyword) || s.tennv?.toLowerCase().includes(keyword)) && 
-          (!currentUserBoPhan || s.bophan === currentUserBoPhan)
-        )
+        .filter(s => {
+          const ma = (s.ma_nv || s.manv || '').toLowerCase();
+          const ten = (s.ho_ten || s.tennv || s.ten_nv || '').toLowerCase();
+          const bp = s.bo_phan || s.bophan || s.phong_ban;
+          
+          const isMatchDept = !currentUserBoPhan || bp === currentUserBoPhan;
+          return (ma.includes(keyword) || ten.includes(keyword)) && isMatchDept;
+        })
         .slice(0, 10); 
       setFilteredNewStaff(suggestions);
     } else {
@@ -121,8 +128,11 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
 
     setLoading(true);
     try {
+      // 🟢 ĐÃ SỬA: Đẩy ten_nv và bo_phan lên server lưu lại
       const bodyData = {
         ma_nv: editingConfig.ma_nv,
+        ten_nv: editingConfig.ten_nv || '',
+        bo_phan: editingConfig.bo_phan || '',
         hang_muc_ql: editingConfig.hang_muc_ql,
         table_anh: editingConfig.table_anh
       };
@@ -153,7 +163,49 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
     }
   };
 
-  // 🟢 SỬ DỤNG localMasterHm ĐỂ TÌM KIẾM GỢI Ý THAY VÌ masterHangMuc GỐC
+  const openEditHm = (hm) => {
+    setEditingHm(hm); 
+    setNewHmData({ hang_muc: hm.hang_muc, cach_thuc: hm.cach_thuc || '' });
+    setHangMucView('create'); 
+  };
+
+  const handleSaveHangMucChung = async () => {
+    if (!newHmData.hang_muc.trim()) return alert("Vui lòng nhập tên hạng mục!");
+    setIsSavingHm(true);
+    try {
+      const isEdit = !!editingHm;
+      const url = isEdit 
+        ? `${BASE_URL}/api/resource/QL hang muc/${encodeURIComponent(editingHm.name)}`
+        : `${BASE_URL}/api/resource/QL hang muc`;
+      
+      const res = await fetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Authorization': TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify(newHmData)
+      });
+
+      if (res.ok) {
+        alert(isEdit ? "Cập nhật hạng mục thành công!" : "Tạo hạng mục mới thành công!");
+        const updatedRes = await fetch(`${BASE_URL}/api/resource/QL hang muc?fields=["name","hang_muc","cach_thuc"]&limit_page_length=None`, {
+          headers: { 'Authorization': TOKEN }
+        });
+        const newList = await updatedRes.json();
+        setLocalMasterHm(newList.data || []);
+
+        setHangMucView('list');
+        setEditingHm(null);
+        setNewHmData({ hang_muc: '', cach_thuc: '' });
+      } else {
+        const err = await res.json();
+        alert("Lỗi: " + (err.exception?.split(':').pop() || "Không thể lưu hạng mục"));
+      }
+    } catch (e) {
+      alert("Lỗi kết nối máy chủ");
+    } finally {
+      setIsSavingHm(false);
+    }
+  };
+
   const handleHangMucInput = (index, value) => {
     const newArr = [...editingConfig.hang_muc_ql];
     newArr[index].hang_muc = value;
@@ -182,34 +234,6 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
     newArr[index].cach_thuc = selectedHm.cach_thuc || '';
     setEditingConfig({ ...editingConfig, hang_muc_ql: newArr });
     setActiveHmIdx(null); 
-  };
-
-  // 🟢 HÀM TẠO HẠNG MỤC MỚI VÀO KHO
-  const handleCreateNewHangMuc = async () => {
-    if (!newHmData.hang_muc.trim()) return alert("Vui lòng nhập tên hạng mục!");
-    setIsSavingHm(true);
-    try {
-      const res = await fetch(`${BASE_URL}/api/resource/QL hang muc`, {
-        method: 'POST',
-        headers: { 'Authorization': TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify(newHmData)
-      });
-      if (res.ok) {
-        const created = await res.json();
-        alert("Tạo hạng mục mới thành công!");
-        // Bổ sung ngay vào danh sách local để có thể chọn được luôn
-        setLocalMasterHm([created.data, ...localMasterHm]);
-        setHangMucView('list');
-        setNewHmData({ hang_muc: '', cach_thuc: '' });
-      } else {
-        const err = await res.json();
-        alert("Lỗi: " + (err.exception?.split(':').pop() || "Không thể tạo hạng mục"));
-      }
-    } catch (e) {
-      alert("Lỗi kết nối máy chủ");
-    } finally {
-      setIsSavingHm(false);
-    }
   };
 
   const updateHangMucField = (index, field, value) => {
@@ -262,13 +286,14 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
     }
   };
 
+  // 🟢 ĐÃ SỬA: Lấy ten_nv và bo_phan từ API (item.ten_nv) thay vì phụ thuộc 100% vào allStaff
   const displayConfigs = configList
     .map(item => {
-      const staffInfo = allStaff.find(s => s.manv === item.ma_nv) || {};
+      const staffInfo = allStaff.find(s => s.manv === item.ma_nv || s.ma_nv === item.ma_nv) || {};
       return {
         ...item,
-        ten_nv: staffInfo.tennv || 'Chưa có tên',
-        bo_phan: staffInfo.bophan || 'Chưa rõ'
+        ten_nv: item.ten_nv || staffInfo.ho_ten || staffInfo.tennv || staffInfo.ten_nv || 'Chưa có tên',
+        bo_phan: item.bo_phan || staffInfo.bo_phan || staffInfo.bophan || staffInfo.phong_ban || 'Chưa rõ'
       };
     })
     .filter(item => {
@@ -278,7 +303,6 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
       return isSameBoPhan && matchesSearch;
     });
 
-  // --- GIAO DIỆN SỬA / THÊM MỚI CẤU HÌNH (MODAL CON) ---
   if (editingConfig) {
     return (
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[201] p-4">
@@ -286,7 +310,9 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
           
           <div className={`p-4 text-white font-bold flex justify-between items-center rounded-t-2xl shrink-0 ${editingConfig.isNew ? 'bg-green-600' : 'bg-blue-700'}`}>
             <h2 className="text-lg">
-              {editingConfig.isNew ? "Thêm Mới Tiêu Chuẩn 5S Cho Nhân Viên" : `Sửa Cấu Hình: ${editingConfig.ma_nv}`}
+              {editingConfig.isNew 
+                ? "Thêm Mới Tiêu Chuẩn 5S Cho Nhân Viên" 
+                : `Sửa Cấu Hình: ${editingConfig.ma_nv} - ${editingConfig.ten_nv || ''}`}
             </h2>
             <button onClick={() => setEditingConfig(null)} className="text-2xl leading-none hover:text-red-200">&times;</button>
           </div>
@@ -294,34 +320,50 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
           <div className="p-6 overflow-y-auto flex-1 space-y-6 bg-slate-50/50">
             {/* THÔNG TIN NHÂN VIÊN */}
             <div className="bg-white p-4 rounded-xl border shadow-sm relative z-40">
-              <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block">1. Chọn Mã Nhân Viên</label>
-              <div className="relative w-full md:w-1/2">
-                <input 
-                  type="text" 
-                  placeholder="Nhập mã nhân viên (VD: HP...)"
-                  value={editingConfig.ma_nv || ''} 
-                  onChange={(e) => {
-                    if (editingConfig.isNew) handleNewStaffInput(e.target.value);
-                  }}
-                  disabled={!editingConfig.isNew} 
-                  className={`w-full border-2 rounded-lg p-3 outline-none focus:border-blue-500 font-black text-blue-800 uppercase transition-all ${!editingConfig.isNew ? 'bg-gray-100 cursor-not-allowed' : 'bg-white shadow-inner'}`}
-                />
+              <label className="text-[10px] font-black text-gray-500 uppercase mb-2 block tracking-widest">1. Chọn Mã Nhân Viên</label>
+              <div className="relative w-full flex flex-col md:flex-row gap-3">
+                <div className="relative flex-1">
+                  <input 
+                    type="text" 
+                    placeholder="Nhập mã nhân viên (VD: HP...)"
+                    value={editingConfig.ma_nv || ''} 
+                    onChange={(e) => {
+                      if (editingConfig.isNew) handleNewStaffInput(e.target.value);
+                    }}
+                    disabled={!editingConfig.isNew} 
+                    className={`w-full border-2 rounded-lg p-3 outline-none focus:border-blue-500 font-black text-blue-800 uppercase transition-all ${!editingConfig.isNew ? 'bg-gray-100 cursor-not-allowed' : 'bg-white shadow-inner'}`}
+                  />
+                  
+                  {editingConfig.isNew && filteredNewStaff.length > 0 && (
+                    <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 shadow-2xl max-h-48 overflow-y-auto rounded-lg z-50">
+                      {filteredNewStaff.map((staff, i) => (
+                        <div 
+                          key={i} 
+                          className="p-3 hover:bg-blue-50 cursor-pointer text-sm border-b border-gray-50 last:border-0"
+                          onMouseDown={(e) => {
+                            e.preventDefault(); 
+                            // 🟢 ĐÃ SỬA: Lưu tên và bộ phận vào state để push lên server
+                            setEditingConfig({ 
+                              ...editingConfig, 
+                              ma_nv: staff.ma_nv || staff.manv,
+                              ten_nv: staff.ho_ten || staff.tennv || staff.ten_nv || '',
+                              bo_phan: staff.bo_phan || staff.bophan || staff.phong_ban || ''
+                            });
+                            setFilteredNewStaff([]); 
+                          }}
+                        >
+                          <strong className="text-blue-800">{staff.ma_nv || staff.manv}</strong> - <span className="text-gray-600">{staff.ho_ten || staff.tennv || staff.ten_nv}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 
-                {editingConfig.isNew && filteredNewStaff.length > 0 && (
-                  <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 shadow-2xl max-h-48 overflow-y-auto rounded-lg z-50">
-                    {filteredNewStaff.map((staff, i) => (
-                      <div 
-                        key={i} 
-                        className="p-3 hover:bg-blue-50 cursor-pointer text-sm border-b border-gray-50 last:border-0"
-                        onMouseDown={(e) => {
-                          e.preventDefault(); 
-                          setEditingConfig({ ...editingConfig, ma_nv: staff.manv });
-                          setFilteredNewStaff([]); 
-                        }}
-                      >
-                        <strong className="text-blue-800">{staff.manv}</strong> - <span className="text-gray-600">{staff.tennv}</span>
-                      </div>
-                    ))}
+                {/* 🟢 ĐÃ SỬA: Hiển thị tên nhân viên bên phải ô nhập mã */}
+                {editingConfig.ten_nv && (
+                  <div className="flex-1 bg-blue-50 border-2 border-blue-100 rounded-lg p-3 flex items-center shadow-sm">
+                    <span className="font-bold text-blue-900 uppercase">👤 {editingConfig.ten_nv}</span>
+                    {editingConfig.bo_phan && <span className="ml-2 text-xs font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded"> {editingConfig.bo_phan}</span>}
                   </div>
                 )}
               </div>
@@ -333,13 +375,15 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
               <div className="bg-gray-100 p-3 flex flex-wrap gap-2 justify-between items-center border-b rounded-t-xl">
                 <h3 className="font-bold text-gray-700 text-sm">2. Danh sách Hạng mục kiểm tra</h3>
                 <div className="flex gap-2">
-                  {/* 🟢 NÚT TẠO HẠNG MỤC MỚI VÀO KHO */}
                   <button 
-                    onClick={() => setShowHangMucModal(true)}
+                    onClick={() => {
+                      setHangMucView('list');
+                      setShowHangMucModal(true);
+                    }}
                     className="bg-amber-500 text-white px-4 py-1.5 rounded-lg shadow-sm text-xs font-bold hover:bg-amber-600 transition active:scale-95 flex items-center gap-1"
                   >
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-                    Tạo Hạng mục mới (Vào Kho)
+                    Quản Lý Kho Hạng Mục
                   </button>
                   <button 
                     onClick={() => addRow('hang_muc_ql', { hang_muc: '', cach_thuc: '' })}
@@ -463,8 +507,6 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
         </div>
 
         {/* ========================================================================= */}
-        {/* 🟢 MODAL TẠO & QUẢN LÝ HẠNG MỤC CHUNG (CHỒNG LÊN TRÊN MODAL EDIT) */}
-        {/* ========================================================================= */}
         {showHangMucModal && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[300] p-4">
             <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in duration-200">
@@ -488,7 +530,11 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                       className="border-2 border-gray-200 p-2.5 rounded-lg flex-1 outline-none focus:border-amber-500 text-sm"
                     />
                     <button 
-                      onClick={() => setHangMucView('create')} 
+                      onClick={() => {
+                        setEditingHm(null);
+                        setNewHmData({ hang_muc: '', cach_thuc: '' });
+                        setHangMucView('create');
+                      }} 
                       className="bg-green-600 text-white px-5 rounded-lg font-black text-sm hover:bg-green-700 shadow-md active:scale-95 transition-all flex items-center gap-1"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"/></svg>
@@ -497,14 +543,23 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                   </div>
                   
                   <div className="overflow-y-auto p-4 space-y-3 flex-1">
-                    {localMasterHm.filter(hm => hm.hang_muc.toLowerCase().includes(hmSearchTerm.toLowerCase())).map((hm, i) => (
-                      <div key={i} className="border border-gray-200 p-4 rounded-xl bg-white shadow-sm flex flex-col hover:border-amber-300 transition-colors">
-                        <span className="font-bold text-blue-800 text-base">{hm.hang_muc}</span>
-                        <div className="mt-2 bg-gray-50 p-2 rounded border border-gray-100 text-xs text-gray-600">
-                          <span className="font-bold text-gray-400 uppercase text-[10px] block mb-0.5">Cách thức:</span>
-                          {hm.cach_thuc || <span className="italic opacity-50">Chưa có mô tả cách thức kiểm tra</span>}
+                    {localMasterHm
+                      .filter(hm => hm.hang_muc.toLowerCase().includes(hmSearchTerm.toLowerCase()))
+                      .map((hm, i) => (
+                        <div 
+                          key={i} 
+                          onClick={() => openEditHm(hm)}
+                          className="border border-gray-200 p-4 rounded-xl bg-white shadow-sm flex flex-col hover:border-amber-500 hover:shadow-md transition-all cursor-pointer group relative"
+                        >
+                          <div className="flex justify-between items-start">
+                            <span className="font-bold text-blue-800 text-base group-hover:text-amber-700">{hm.hang_muc}</span>
+                            <span className="text-[10px] bg-amber-50 text-amber-600 px-2 py-1 rounded font-bold opacity-0 group-hover:opacity-100 transition-opacity">CHỈNH SỬA</span>
+                          </div>
+                          <div className="mt-2 bg-gray-50 p-2 rounded border border-gray-100 text-xs text-gray-600">
+                            <span className="font-bold text-gray-400 uppercase text-[10px] block mb-0.5">Cách thức:</span>
+                            {hm.cach_thuc || <span className="italic opacity-50">Chưa có mô tả cách thức kiểm tra</span>}
+                          </div>
                         </div>
-                      </div>
                     ))}
                     {localMasterHm.filter(hm => hm.hang_muc.toLowerCase().includes(hmSearchTerm.toLowerCase())).length === 0 && (
                       <div className="text-center text-gray-400 py-10 italic">Không tìm thấy hạng mục nào. Bấm "Tạo Mới" để thêm vào kho.</div>
@@ -515,10 +570,10 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                 <div className="flex flex-col flex-1 overflow-hidden bg-slate-50/50">
                   <div className="p-6 space-y-5 flex-1 overflow-y-auto">
                     <div className="bg-amber-50 text-amber-800 p-3 rounded-lg border border-amber-200 text-xs font-medium mb-2">
-                       Hạng mục tạo ở đây sẽ được lưu vào kho chung. Tất cả nhân viên đều có thể tìm thấy và sử dụng hạng mục này sau khi tạo.
+                       Hạng mục sửa hoặc tạo ở đây sẽ được cập nhật vào kho chung. Tất cả nhân viên đều có thể sử dụng.
                     </div>
                     <div>
-                      <label className="font-bold text-[10px] text-gray-500 uppercase tracking-widest block mb-1">Tên hạng mục mới <span className="text-red-500">*</span></label>
+                      <label className="font-bold text-[10px] text-gray-500 uppercase tracking-widest block mb-1">Tên hạng mục <span className="text-red-500">*</span></label>
                       <input 
                         type="text" 
                         placeholder="VD: Góc làm việc, Tủ tài liệu..."
@@ -531,7 +586,7 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                       <label className="font-bold text-[10px] text-gray-500 uppercase tracking-widest block mb-1">Cách thức kiểm tra / Tiêu chuẩn</label>
                       <textarea 
                         rows={4} 
-                        placeholder="Mô tả chi tiết cách kiểm tra hạng mục này (VD: Không có rác, đồ đạc sắp xếp gọn gàng...)"
+                        placeholder="Mô tả chi tiết cách kiểm tra hạng mục này..."
                         value={newHmData.cach_thuc} 
                         onChange={e => setNewHmData({...newHmData, cach_thuc: e.target.value})} 
                         className="w-full border-2 border-gray-200 p-3 rounded-lg outline-none focus:border-amber-500 text-sm"
@@ -539,13 +594,13 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                     </div>
                   </div>
                   <div className="flex gap-3 p-5 bg-white border-t shrink-0">
-                    <button onClick={() => setHangMucView('list')} className="flex-1 bg-white border-2 border-gray-200 text-gray-600 py-3 rounded-xl font-bold hover:bg-gray-50 active:scale-95 transition-all">Quay lại danh sách</button>
+                    <button onClick={() => setHangMucView('list')} className="flex-1 bg-white border-2 border-gray-200 text-gray-600 py-3 rounded-xl font-bold hover:bg-gray-50 active:scale-95 transition-all">Quay lại</button>
                     <button 
-                      onClick={handleCreateNewHangMuc} 
+                      onClick={handleSaveHangMucChung} 
                       disabled={isSavingHm} 
                       className="flex-[2] bg-amber-600 text-white py-3 rounded-xl font-black shadow-lg shadow-amber-200 hover:bg-amber-700 active:scale-95 transition-all disabled:opacity-50"
                     >
-                      {isSavingHm ? 'ĐANG LƯU VÀO KHO...' : 'LƯU HẠNG MỤC CHUNG'}
+                      {isSavingHm ? 'ĐANG LƯU...' : editingHm ? 'CẬP NHẬT THAY ĐỔI' : 'LƯU HẠNG MỤC MỚI'}
                     </button>
                   </div>
                 </div>
@@ -585,7 +640,6 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
             />
           </div>
 
-          {/* 🟢 NÚT THÊM MỚI Ở GÓC PHẢI */}
           <button 
             onClick={handleAddNew}
             className="w-full md:w-auto bg-green-600 text-white px-6 py-2.5 rounded-xl font-black text-sm shadow-lg shadow-green-200 hover:bg-green-700 active:scale-95 transition-all flex items-center justify-center gap-2"
@@ -612,12 +666,21 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                     className="bg-white border-2 border-transparent p-4 rounded-2xl shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all group flex items-center justify-between"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 font-black flex items-center justify-center text-xs border border-blue-100">
-                        {item.ma_nv}
+                      <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 font-black flex items-center justify-center text-xs border border-blue-100 shrink-0">
+                        5S
                       </div>
                       <div className="flex flex-col">
-                        <span className="font-black text-gray-800 text-sm">{item.ten_nv}</span>
-                        <span className="text-[10px] font-bold text-gray-400 uppercase mt-0.5 tracking-wider">{item.bo_phan}</span>
+                        <span className="font-black text-blue-900 text-sm leading-tight uppercase group-hover:text-blue-600 transition-colors">
+                          {item.ten_nv}
+                        </span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[10px] font-bold bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
+                            {item.ma_nv}
+                          </span>
+                          <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider">
+                            {item.bo_phan}
+                          </span>
+                        </div>
                       </div>
                     </div>
                     <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-blue-600 group-hover:text-white transition-colors">

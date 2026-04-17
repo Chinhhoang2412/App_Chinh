@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 
-// --- COMPONENT HIỂN THỊ ẢNH (MỤC 7) ---
+// ==========================================================
+// 💡 COMPONENT HIỂN THỊ ẢNH (MỤC 7)
+// ==========================================================
 const SecureImage = ({ path, apiToken }) => {
   const [imgSrc, setImgSrc] = useState(null);
   useEffect(() => {
@@ -23,6 +25,9 @@ const SecureImage = ({ path, apiToken }) => {
   return imgSrc ? <img src={imgSrc} className="w-full h-48 object-cover rounded-2xl border shadow-sm" alt="Ảnh vi phạm" /> : <div className="animate-pulse bg-indigo-50 h-48 rounded-2xl"></div>;
 };
 
+// ==========================================================
+// 💡 COMPONENT CHÍNH
+// ==========================================================
 const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [data, setData] = useState([]);
@@ -31,7 +36,8 @@ const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [expandedRow, setExpandedRow] = useState(null); 
 
-  const API_URL = "https://apps.htmp.vn:444";
+  // --- CẤU HÌNH API ĐÃ CHUYỂN SANG Ý THỨC ---
+  const API_URL = "https://apps.htmp.vn:444/api/resource/CS Ke hoach danh gia y thuc";
   const API_TOKEN = "422e900aa1fee43:d0cc88ed0f4c948";
 
   const getBoPhan = () => {
@@ -46,15 +52,13 @@ const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
         ["thang", "=", parseInt(selectedMonth)],
         ["bo_phan", "=", getBoPhan()]
       ]);
-      // ĐÃ ĐỔI API SANG Ý THỨC
-      const res = await fetch(`${API_URL}/api/resource/CS Ke hoach danh gia y thuc?filters=${filters}&limit_page_length=none`, {
+      const res = await fetch(`${API_URL}?filters=${filters}&limit_page_length=none`, {
         headers: { 'Authorization': `token ${API_TOKEN}` }
       });
       const json = await res.json();
 
       if (json.data && json.data.length > 0) {
-        // ĐÃ ĐỔI API SANG Ý THỨC
-        const detail = await fetch(`${API_URL}/api/resource/CS Ke hoach danh gia y thuc/${json.data[0].name}`, {
+        const detail = await fetch(`${API_URL}/${json.data[0].name}`, {
           headers: { 'Authorization': `token ${API_TOKEN}` }
         });
         const detailJson = await detail.json();
@@ -104,14 +108,17 @@ const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
 
     setIsSubmitting(true);
     try {
+      // 1. Luôn cập nhật những dòng đang sửa thành "Đã hoàn thiện"
       let updatedBangKh = [...masterDoc.bang_kh].map(line => {
         const editedLine = data.find(d => d.name === line.name);
+        // Nếu dòng này thuộc quyền sửa của nhân viên, ép trạng thái thành Đã hoàn thiện
         if (editedLine && (editedLine.trang_thai === "Chờ nhân viên đánh giá" || editedLine.trang_thai === "Chờ nhân viên xác nhận")) {
           return { ...editedLine, trang_thai: "Đã hoàn thiện" }; 
         }
         return editedLine ? editedLine : line;
       });
 
+      // 2. Sinh dòng mới cho trường hợp NG
       const newCheckLines = data
         .filter(item => item.danh_gia === 'NG' && (item.trang_thai === "Chờ nhân viên đánh giá" || item.trang_thai === "Chờ nhân viên xác nhận"))
         .map(item => ({
@@ -133,8 +140,7 @@ const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
 
       const finalBangKh = [...updatedBangKh, ...newCheckLines];
 
-      // ĐÃ ĐỔI API SANG Ý THỨC
-      const res = await fetch(`${API_URL}/api/resource/CS Ke hoach danh gia y thuc/${masterDoc.name}`, {
+      const res = await fetch(`${API_URL}/${masterDoc.name}`, {
         method: 'PUT',
         headers: { 'Authorization': `token ${API_TOKEN}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ bang_kh: finalBangKh })
@@ -154,7 +160,7 @@ const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col font-sans text-slate-900">
-      {/* Header - Đổi sang màu Tím/Indigo cho khác biệt với ĐGNội Bộ */}
+      {/* Header Đổi sang Indigo cho Ý Thức */}
       <div className="bg-indigo-600 text-white p-6 rounded-b-[32px] shadow-lg shrink-0">
         <div className="flex justify-between items-center mb-2">
           <button onClick={onBack} className="p-2 bg-white/20 rounded-xl active:scale-90 transition-transform">
@@ -164,7 +170,7 @@ const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
             {getBoPhan()}
           </div>
         </div>
-        <h1 className="text-xl font-black uppercase tracking-tight">Kế hoạch đánhhhhh giá ý thức</h1>
+        <h1 className="text-xl font-black uppercase tracking-tight">Kế hoạch đánh giá ý thức</h1>
       </div>
 
       {/* Filter Tháng */}
@@ -198,6 +204,7 @@ const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
           </div>
         ) : data.length > 0 ? data.map((item, idx) => {
           
+          // Quyền sửa cho phép 2 trạng thái
           const canEdit = item.trang_thai === "Chờ nhân viên đánh giá" || item.trang_thai === "Chờ nhân viên xác nhận";
           const isExpanded = expandedRow === idx;
 
@@ -321,7 +328,7 @@ const KeHoachDanhGiaYThuc = ({ employeeCode, onBack }) => {
         )}
       </div>
 
-      {/* Floating Save Button */}
+      {/* HIỂN THỊ NÚT LƯU KHI CÓ DÒNG THUỘC 1 TRONG 2 TRẠNG THÁI */}
       {data.some(row => row.trang_thai === "Chờ nhân viên đánh giá" || row.trang_thai === "Chờ nhân viên xác nhận") && (
         <div className="fixed bottom-0 left-0 right-0 p-6 bg-white/90 backdrop-blur-xl border-t border-indigo-50 z-50">
           <button 

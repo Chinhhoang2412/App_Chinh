@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import Select from "react-select";
+import { boPhanOptions } from "./data";
 
 const AddKz = () => {
   const [formData, setFormData] = useState({
@@ -61,8 +62,6 @@ const AddKz = () => {
     }));
     fetchNv();
   }, []);
-
-  
 
   const fetchNv = async () => {
     try {
@@ -187,6 +186,25 @@ const AddKz = () => {
         return;
       }
     }
+
+    if (
+      formData.total >= 3 &&
+      (!formData.giam_chi_phi || formData.giam_chi_phi === 0)
+    ) {
+      toast.error("Rank B trở lên thì phải nhập chi phí!");
+      return;
+    }
+
+    if (formData.done === 0 && !tempImg.anh_truoc) {
+      toast.error("Chưa thực hiện phải có ảnh trước!");
+      return;
+    }
+
+    if (formData.done === 1 && !tempImg.anh_sau) {
+      toast.error("Đã thực hiện phải có ảnh sau!");
+      return;
+    }
+
     try {
       const commitImg = async (fileName) => {
         if (!fileName) return "";
@@ -229,7 +247,9 @@ const AddKz = () => {
       console.error(err);
     }
   };
-  
+
+
+
   return (
     <div className=" mx-auto p-6 bg-white rounded shadow space-y-2">
       <div className="flex justify-between">
@@ -354,7 +374,7 @@ const AddKz = () => {
           </div>
 
           <div>
-            <div>Mã khuôn:</div>
+            <div>Mã khuôn/Vị trí:</div>
             <input
               type="text"
               name="ma_khuon"
@@ -368,15 +388,23 @@ const AddKz = () => {
         <div>
           <div>
             <div>
-              Vị trí <span className="text-red-500">*</span>:
+              BP được áp dụng<span className="text-red-500">*</span>:
             </div>
-            <input
-              type="text"
-              name="vi_tri"
-              value={formData.vi_tri}
-              onChange={handleChange}
-              placeholder="Vị trí"
-              className="p-2 w-full border rounded"
+            <Select
+              options={boPhanOptions}
+              value={
+                boPhanOptions.find((opt) => opt.value === formData.vi_tri) ||
+                null
+              }
+              onChange={(selected) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  vi_tri: selected ? selected.value : "",
+                }))
+              }
+              isClearable
+              placeholder="Chọn bộ phận áp dụng"
+              className="w-full"
             />
           </div>
           <div className="">
@@ -444,7 +472,6 @@ const AddKz = () => {
             <img
               src={`https://apps.htmp.vn:445/temp-kaizen/${tempImg.anh_truoc}`}
               alt="Ảnh trước"
-              
               className="h-20 mt-2"
             />
           )}

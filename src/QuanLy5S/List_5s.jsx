@@ -106,7 +106,7 @@ const List_5s = () => {
 
   return (
     <div className="flex flex-col h-screen">
-      <div className="bg-purple-600 flex items-center justify-between p-2">
+      <div className=" flex items-center justify-between p-2">
         <button className="text-white">
           <Link to="/">
             <svg
@@ -128,9 +128,7 @@ const List_5s = () => {
         <button onClick={toggle} className="text-white bg-blue-500 py-1 px-2 text-2xl rounded-md">
           <FontAwesomeIcon icon={faUser} />
         </button>
-        <span className="text-white text-4xl font-bold">
-          DANH SÁCH CHẤM ĐIỂM 5S
-        </span>
+        
 
         <Link
           to="/thong-ke-5s"

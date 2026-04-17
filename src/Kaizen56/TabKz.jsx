@@ -4,7 +4,6 @@ import Approve from "./Filter/Approve";
 import DuyetBP from "./Filter/DuyetBP";
 import RankS from "./Filter/RankS";
 import DuyetAll from "./Filter/DuyetAll";
-import { Link } from "react-router-dom";
 import ChartParent from "./BaoCao/ChartParent";
 import ApproveBP from "./Filter/ApproveBP";
 import TongHop from "./Filter/TongHop";
@@ -66,10 +65,14 @@ const TabKz = () => {
         setCanAccessRankS(true);
       }
 
+      const isAllowedDepartment = allowedDepartments.some((dep) =>
+        phongBan.includes(dep)
+      );
+
       if (
         isPGD ||
         isGD ||
-        (allowedDepartments.includes(phongBan) &&
+        (isAllowedDepartment &&
           (isTP || isPP || isTPCC || isGSCC))
       ) {
         setCanAll(true);
@@ -208,29 +211,6 @@ const TabKz = () => {
 
   return (
     <div className="p-2">
-      <div className="flex justify-between items-center mb-2 px-2">
-        <Link to="/">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M15 19l-7-7 7-7"
-            />
-          </svg>
-        </Link>
-        {user && (
-          <div className="text-sm text-gray-600 italic">
-            Xin chào, {user.ho_va_ten}
-          </div>
-        )}
-      </div>
       <div className="flex border-b border-gray-400 mb-4 pb-1">
         {renderTabButton("quytrinh", "Quy trình")}
         {renderTabButton("image", "Tiêu chí")}

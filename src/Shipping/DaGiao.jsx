@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
+import { Table, DatePicker, Input, Tag } from "antd";
+import dayjs from "dayjs";
+
 const DaGiao = () => {
   const [data, setData] = useState([]);
   const [filterNoiGiaoNhan, setFilterNoiGiaoNhan] = useState("");
@@ -138,108 +141,72 @@ const DaGiao = () => {
   };
 
   return (
-    <div className="">
-      <div className="mb-4 flex items-center p-2 justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <label className="font-semibold">Chọn ngày:</label>
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={handleDateChange}
-            className="border p-1 rounded"
+    <div>
+      {/* FILTER */}
+      <div className="mb-4 flex flex-wrap items-end gap-4">
+        <div>
+          <label className="font-semibold">Chọn ngày</label>
+          <DatePicker
+            value={dayjs(selectedDate)}
+            onChange={(d) => handleDateChange(d.format("YYYY-MM-DD"))}
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <label className="font-semibold">Nơi giao/nhận:</label>
-          <input
-            type="text"
+        <div>
+          <label className="font-semibold">Nơi giao/nhận</label>
+          <Input
             value={filterNoiGiaoNhan}
             onChange={(e) => setFilterNoiGiaoNhan(e.target.value)}
-            className="border p-1 w-1/2 rounded"
             placeholder="Lọc nơi giao/nhận"
+            style={{ width: 200 }}
           />
         </div>
-        <div className="text-blue-600 font-semibold">
-          Tổng: {filteredData.length}
-        </div>
+
+        <Tag color="blue">Tổng: {filteredData.length}</Tag>
       </div>
 
-      <div className="overflow-x-auto max-h-[100vh]">
-        <table className="min-w-full border text-xl border-gray-300">
-          <thead className="bg-gray-100 sticky top-0 z-10">
-            <tr>
-              <th className="border border-gray-300 px-2 py-1">
-                Nơi giao/nhận
-              </th>
-              <th className="border border-gray-300 px-2 py-1">LOT</th>
-              <th className="border border-gray-300 px-2 py-1">
-                TG vào dự kiến
-              </th>
-              <th className="border border-gray-300 px-2 py-1">
-                TG vào thực tế
-              </th>
-              <th className="border border-gray-300 px-2 py-1">
-                Số lượng dự kiến
-              </th>
-              <th className="border border-gray-300 px-2 py-1">
-                Số lượng thực tế
-              </th>
-              <th className="border border-gray-300 px-2 py-1">TG ra</th>
-              <th className="border border-gray-300 px-2 py-1">Giờ giao</th>
-              <th className="border border-gray-300 px-2 py-1">Ghi chú</th>
-              <th className="border border-gray-300 px-2 py-1">Nguyên nhân</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredData.length > 0 ? (
-              filteredData.map((item, index) => (
-                <tr key={index} className="hover:bg-gray-50">
-                  {(() => {
-                    const { place, lot } = splitNoiGiaoNhan(item.noi_giao_nhan);
-                    return (
-                      <>
-                        <td className="border px-2 py-1">{place}</td>
-                        <td className="border px-2 py-1">{lot}</td>
-                      </>
-                    );
-                  })()}
-                  <td className="border border-gray-300 px-2 py-1">
-                    {item.tg_vao_dk || ""}
-                  </td>
-                  <td className="border border-gray-300 px-2 py-1">
-                    {item.tg_vao || ""}
-                  </td>
-                  <td className="border border-gray-300 px-2 py-1">
-                    {item.sl_dk || ""}
-                  </td>
-                  <td className="border border-gray-300 px-2 py-1">
-                    {item.so_luong_ra || ""}
-                  </td>
-                  <td className="border border-gray-300 px-2 py-1">
-                    {item.tg_ra || ""}
-                  </td>
-                  <td className="border border-gray-300 px-2 py-1">
-                    {item.gio_giao_hang || ""}
-                  </td>
-                  <td className="border border-gray-300 text-red-600 px-2 py-1">
-                    {getLogMessage(item)}
-                  </td>
-                  <td className="border border-gray-300 text-blue-600 px-2 py-1">
-                    {getNguyenNhan(item)}
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td className="border px-2 py-2 text-center" colSpan="6">
-                  Không có dữ liệu
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {/* TABLE */}
+      <Table
+        className="compact-antd-table"
+        rowKey={(record, index) => index}
+        dataSource={filteredData}
+        pagination={false}
+        scroll={{ y: "75vh",}}
+        columns={[
+          {
+            title: "STT",
+            render: (_, __, index) => index + 1,
+            align: "center",
+            width: "5%",
+          },
+          {
+            title: "Nơi giao/nhận",
+            render: (_, record) => splitNoiGiaoNhan(record.noi_giao_nhan).place,
+          },
+          {
+            title: "LOT",
+            render: (_, record) => splitNoiGiaoNhan(record.noi_giao_nhan).lot,
+          },
+          { title: "TG vào dự kiến", dataIndex: "tg_vao_dk" },
+          { title: "TG vào thực tế", dataIndex: "tg_vao" },
+          { title: "SL dự kiến", dataIndex: "sl_dk" },
+          { title: "SL thực tế", dataIndex: "so_luong_ra" },
+          { title: "TG ra", dataIndex: "tg_ra" },
+          { title: "Giờ giao", dataIndex: "gio_giao_hang" },
+          {
+            title: "Ghi chú",
+            render: (_, record) => (
+              <span style={{ color: "red" }}>{getLogMessage(record)}</span>
+            ),
+          },
+          {
+            title: "Nguyên nhân",
+            render: (_, record) => (
+              <span style={{ color: "#1677ff" }}>{getNguyenNhan(record)}</span>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 };

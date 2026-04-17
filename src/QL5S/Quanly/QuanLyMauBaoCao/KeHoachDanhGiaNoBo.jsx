@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import LichSuKeHoachDanhGiaNoiBo from './LichSuKeHoachDanhGiaNoiBo';
 
 // --- CẤU HÌNH API ---
 const API_URL = "https://apps.htmp.vn:444/api/resource/CS Ke hoach danh gia noi bo";
@@ -7,64 +8,21 @@ const UPLOAD_TEMP_URL = "https://apps.htmp.vn:445/api/upload-temp-kaizen";
 const COMMIT_IMAGE_URL = "https://apps.htmp.vn:445/api/commit-kaizen-image";
 const TOKEN = "token 422e900aa1fee43:d0cc88ed0f4c948";
 
-// ==========================================================
-// 💡 COMPONENT TẢI ẢNH BẢO MẬT (CỔNG 445)
-// ==========================================================
-const SecureImage = ({ path, apiToken }) => {
-  const [imgSrc, setImgSrc] = useState(null);
-  const [isError, setIsError] = useState(false);
-  useEffect(() => {
-    if (!path) return;
-    const fetchImg = async () => {
-      try {
-        const fileBaseUrl = "https://apps.htmp.vn:445"; 
-        const fullUrl = path.startsWith('http') ? path : `${fileBaseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
-        
-        const res = await fetch(fullUrl, {
-          headers: { 'Authorization': `token ${apiToken}` }
-        });
-        
-        if (res.ok) {
-          const blob = await res.blob();
-          setImgSrc(URL.createObjectURL(blob));
-        } else {
-          setIsError(true);
-        }
-      } catch (e) {
-        setIsError(true);
-      }
-    };
-    fetchImg();
-
-    return () => {
-        if (imgSrc) URL.revokeObjectURL(imgSrc);
-    };
-  }, [path, apiToken]);
-
-  if (isError) return <div className="w-full h-full flex items-center justify-center text-[10px] text-red-400 bg-red-50">Lỗi ảnh</div>;
-  if (!imgSrc) return <div className="w-full h-full flex items-center justify-center text-[10px] text-gray-400 animate-pulse bg-gray-50">Đang tải...</div>;
-  
-  return <img src={imgSrc} alt="Vi phạm" className="w-full h-full object-cover" />;
-};
-
 export default function KeHoachDanhGiaNoiBo() {
-  // --- STATES CHUNG ---
   const [serverData, setServerData] = useState([]);
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isFetchingEmp, setIsFetchingEmp] = useState(false);
   const [selectedRecordName, setSelectedRecordName] = useState(null);
 
-  // --- PHÂN QUYỀN CHẾ ĐỘ ---
   const [isPlanningMode, setIsPlanningMode] = useState(false);
-  const [viewMode, setViewMode] = useState('matrix'); // 'matrix' hoặc 'details'
+  const [viewMode, setViewMode] = useState('matrix'); 
 
-  // --- STATE MODAL ĐÁNH GIÁ ---
   const [evalModal, setEvalModal] = useState({
-    isOpen: false, rowIndex: null, day: null, danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: null, file: null
+    isOpen: false, rowIndex: null, day: null, danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: null, file: null,
+    bien_phap: '', ma_ld: '', han_dinh: ''
   });
 
-  // State mới cho Vị trí / Hạng mục
   const [viTriOptions, setViTriOptions] = useState([]);
   const [isLoadingViTri, setIsLoadingViTri] = useState(false);
 
@@ -85,7 +43,6 @@ export default function KeHoachDanhGiaNoiBo() {
     return { isSat: dayOfWeek === 6, isSun: dayOfWeek === 0, isAny: dayOfWeek === 0 || dayOfWeek === 6 };
   };
 
-  // Lọc ra danh sách các bản ghi bị đánh giá NG để hiển thị ở chế độ Chi tiết
   const ngRecords = [];
   formData.bang_kh.forEach(emp => {
     Object.keys(emp.plannedDays).forEach(dayStr => {
@@ -97,17 +54,22 @@ export default function KeHoachDanhGiaNoiBo() {
           ngay: dayStr,
           vi_tri: data.vi_tri,
           van_de: data.van_de,
-          anh: data.anh
+          anh: data.anh,
+          bien_phap: data.bien_phap,
+          ma_ld: data.ma_ld,
+          han_dinh: data.han_dinh,
+          trang_thai: data.trang_thai,
+          thuc_te: data.thuc_te,
+          danh_gia: data.danh_gia,
+          ly_do_ng2: data.ly_do_ng2
         });
       }
     });
   });
 
-  // --- FETCH DANH SÁCH HẠNG MỤC (VỊ TRÍ) THEO MÃ NV ---
   const fetchViTriOptions = async (ma_nv) => {
     setIsLoadingViTri(true);
-    setViTriOptions([]); // Reset option cũ
-    
+    setViTriOptions([]); 
     try {
       const filters = encodeURIComponent(JSON.stringify([["ma_nv", "=", ma_nv]]));
       const searchRes = await fetch(`https://apps.htmp.vn:444/api/resource/QL nhan vien va hang muc?filters=${filters}&fields=["name"]`, {
@@ -117,7 +79,6 @@ export default function KeHoachDanhGiaNoiBo() {
       
       if (searchData.data && searchData.data.length > 0) {
         const docName = searchData.data[0].name;
-        
         const docRes = await fetch(`https://apps.htmp.vn:444/api/resource/QL nhan vien va hang muc/${docName}`, {
           headers: { 'Authorization': TOKEN }
         });
@@ -128,14 +89,10 @@ export default function KeHoachDanhGiaNoiBo() {
           setViTriOptions(options);
         }
       }
-    } catch (err) {
-      console.error("Lỗi khi lấy danh sách hạng mục:", err);
-    } finally {
-      setIsLoadingViTri(false);
-    }
+    } catch (err) { console.error("Lỗi khi lấy danh sách hạng mục:", err); } 
+    finally { setIsLoadingViTri(false); }
   };
 
-  // --- 1. FETCH NHÂN VIÊN ---
   const fetchEmployeesByDept = async (deptName) => {
     if (!deptName) return [];
     setIsFetchingEmp(true);
@@ -156,7 +113,6 @@ export default function KeHoachDanhGiaNoiBo() {
     finally { setIsFetchingEmp(false); }
   };
 
-  // --- 2. LẤY CHI TIẾT BẢN GHI TỪ SERVER ĐỂ MỞ LÊN BẢNG ---
   const handleSelectHistory = async (name) => {
     setIsLoadingList(true);
     setIsPlanningMode(false); 
@@ -172,51 +128,48 @@ export default function KeHoachDanhGiaNoiBo() {
         
         const updatedBangKh = baseEmployees.map(emp => {
           const datesForThisEmp = {};
-          
           doc.bang_kh.forEach(item => {
-            // Sử dụng ma_nv1 và ngay theo thiết kế mới
             if (item.ma_nv1 === emp.ma_nv && item.ngay) {
               const day = parseInt(item.ngay.split('-')[2]);
               datesForThisEmp[day] = {
                 danh_gia_tinh_trang: item.danh_gia_tinh_trang || '',
                 vi_tri: item.vi_tri || '',
                 van_de: item.van_de || '',
-                anh: item.anh || ''
+                anh: item.anh || '',
+                bien_phap: item.bien_phap || '',
+                ma_ld: item.ma_ld || '',
+                han_dinh: item.han_dinh || '',
+                trang_thai: item.trang_thai || '',
+                thuc_te: item.thuc_te || '',
+                danh_gia: item.danh_gia || '',
+                ly_do_ng2: item.ly_do_ng2 || ''
               };
             }
           });
           return { ...emp, plannedDays: datesForThisEmp };
         });
-
         setFormData({ bo_phan: doc.bo_phan, thang: doc.thang, bang_kh: updatedBangKh });
       }
     } catch (err) { alert("Lỗi khi tải chi tiết bản ghi"); }
     finally { setIsLoadingList(false); }
   };
 
-  // --- 3. KHỞI TẠO TẠO MỚI BẢNG TRẮNG ---
   const handleAddNew = (unitOverride = null, monthOverride = null) => {
     setSelectedRecordName(null);
     setIsPlanningMode(true); 
     setViewMode('matrix');
-
     const stored = localStorage.getItem('employee');
-    // Đã sửa: Chỉ lấy bo_phan
     const unit = unitOverride || (stored ? JSON.parse(stored).bo_phan : '');
     const currentMonth = monthOverride || new Date().getMonth() + 1;
     
     setFormData(prev => ({ ...prev, bo_phan: unit, thang: currentMonth, bang_kh: [] }));
-    if (unit) {
-      fetchEmployeesByDept(unit);
-    }
+    if (unit) { fetchEmployeesByDept(unit); }
   };
 
-  // --- 4. FETCH DỮ LIỆU CƠ BẢN KHI MỞ TRANG ---
   const fetchRecords = async () => {
     setIsLoadingList(true);
     try {
       const stored = localStorage.getItem('employee');
-      // Đã sửa: Chỉ lấy bo_phan
       let currentUnit = stored ? JSON.parse(stored).bo_phan : "";
 
       const response = await fetch(`${API_URL}?limit_page_length=50&fields=["name","thang","bo_phan"]&order_by=creation desc`, { 
@@ -231,34 +184,21 @@ export default function KeHoachDanhGiaNoiBo() {
         const currentMonth = new Date().getMonth() + 1;
         const currentMonthRecord = filteredData.find(item => item.thang === currentMonth);
 
-        if (currentMonthRecord) {
-          handleSelectHistory(currentMonthRecord.name);
-        } else {
-          handleAddNew(currentUnit, currentMonth);
-        }
+        if (currentMonthRecord) { handleSelectHistory(currentMonthRecord.name); } 
+        else { handleAddNew(currentUnit, currentMonth); }
       }
-    } catch (err) { 
-      console.error(err); 
-      setIsLoadingList(false);
-    }
+    } catch (err) { console.error(err); setIsLoadingList(false); }
   };
 
-  useEffect(() => {
-    fetchRecords();
-  }, []);
+  useEffect(() => { fetchRecords(); }, []);
 
-  // --- 5. XỬ LÝ KHI CHỌN THÁNG MỚI TỪ DROPDOWN ---
   const handleMonthChange = (newMonth) => {
     setFormData(prev => ({ ...prev, thang: newMonth }));
     const existingRecord = serverData.find(item => item.thang === newMonth);
-    if (existingRecord) {
-      handleSelectHistory(existingRecord.name);
-    } else {
-      handleAddNew(formData.bo_phan, newMonth);
-    }
+    if (existingRecord) { handleSelectHistory(existingRecord.name); } 
+    else { handleAddNew(formData.bo_phan, newMonth); }
   };
 
-  // --- 6. CLICK VÀO Ô NGÀY ---
   const handleCellClick = (rowIndex, day) => {
     const row = formData.bang_kh[rowIndex];
     const isPlanned = !!row.plannedDays[day];
@@ -268,30 +208,34 @@ export default function KeHoachDanhGiaNoiBo() {
       if (isPlanned) {
         delete newBangKh[rowIndex].plannedDays[day]; 
       } else {
-        newBangKh[rowIndex].plannedDays[day] = { danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: '' }; 
+        newBangKh[rowIndex].plannedDays[day] = { 
+          danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: '', bien_phap: '', ma_ld: '', han_dinh: '', trang_thai: '', thuc_te: '', danh_gia: '', ly_do_ng2: '' 
+        }; 
       }
       setFormData(prev => ({ ...prev, bang_kh: newBangKh }));
     } else {
       if (isPlanned) {
         const cellData = row.plannedDays[day];
-        
+        const stored = localStorage.getItem('employee');
+        const currentUserMaNv = stored ? JSON.parse(stored).ma_nv : '';
+
         setEvalModal({
-          isOpen: true,
-          rowIndex, day,
+          isOpen: true, rowIndex, day,
           danh_gia_tinh_trang: cellData.danh_gia_tinh_trang || '',
           vi_tri: cellData.vi_tri || '',
           van_de: cellData.van_de || '',
           anh: cellData.anh || '',
+          bien_phap: cellData.bien_phap || '',
+          ma_ld: cellData.ma_ld || currentUserMaNv, 
+          han_dinh: cellData.han_dinh || '',
           file: null
         });
 
-        // Tự động load danh sách hạng mục của nhân viên này
         fetchViTriOptions(row.ma_nv);
       }
     }
   };
 
-  // --- 7. LƯU ĐÁNH GIÁ (TRONG MODAL) ---
   const handleSubmitEvaluation = async () => {
     if (evalModal.danh_gia_tinh_trang === 'NG') {
       if (!evalModal.vi_tri || !evalModal.vi_tri.trim()) return alert("Vui lòng chọn hoặc nhập Vị trí (Hạng mục) vi phạm!");
@@ -317,32 +261,39 @@ export default function KeHoachDanhGiaNoiBo() {
         const cm = await cmRes.json();
         finalImageUrl = cm.imagePath;
       } else if (evalModal.danh_gia_tinh_trang === 'OK') {
-        evalModal.van_de = '';
-        evalModal.vi_tri = '';
+        evalModal.van_de = ''; evalModal.vi_tri = ''; evalModal.bien_phap = ''; evalModal.ma_ld = ''; evalModal.han_dinh = '';
         finalImageUrl = '';
+      }
+
+      let computedTrangThai = '';
+      if (evalModal.danh_gia_tinh_trang === 'NG') {
+        computedTrangThai = 'Chờ nhân viên đánh giá';
+      } else if (evalModal.danh_gia_tinh_trang === 'OK') {
+        computedTrangThai = 'Đã hoàn thiện';
       }
 
       const newBangKh = [...formData.bang_kh];
       newBangKh[evalModal.rowIndex].plannedDays[evalModal.day] = {
+        ...newBangKh[evalModal.rowIndex].plannedDays[evalModal.day],
         danh_gia_tinh_trang: evalModal.danh_gia_tinh_trang,
         vi_tri: evalModal.vi_tri,
         van_de: evalModal.van_de,
-        anh: finalImageUrl
+        anh: finalImageUrl,
+        bien_phap: evalModal.bien_phap,
+        ma_ld: evalModal.ma_ld,        
+        han_dinh: evalModal.han_dinh,
+        trang_thai: computedTrangThai 
       };
       
       setFormData(prev => ({ ...prev, bang_kh: newBangKh }));
-      setEvalModal({ isOpen: false, rowIndex: null, day: null, danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: '', file: null });
+      setEvalModal({ isOpen: false, rowIndex: null, day: null, danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: '', file: null, bien_phap: '', ma_ld: '', han_dinh: '' });
       
       await handleSaveData(newBangKh);
 
-    } catch (err) {
-      alert("Lỗi khi lưu đánh giá: " + err.message);
-    } finally {
-      setIsSaving(false);
-    }
+    } catch (err) { alert("Lỗi khi lưu đánh giá: " + err.message); } 
+    finally { setIsSaving(false); }
   };
 
-  // --- 8. LƯU CHUNG LÊN DATABASE ---
   const handleSaveData = async (bangKhData = formData.bang_kh) => {
     setIsSaving(true);
     try {
@@ -359,7 +310,14 @@ export default function KeHoachDanhGiaNoiBo() {
             danh_gia_tinh_trang: data.danh_gia_tinh_trang,
             vi_tri: data.vi_tri || '',
             van_de: data.van_de || '', 
-            anh: data.anh || ''
+            anh: data.anh || '',
+            bien_phap: data.bien_phap || '', 
+            ma_ld: data.ma_ld || '',        
+            han_dinh: data.han_dinh || '',
+            trang_thai: data.trang_thai || '',
+            thuc_te: data.thuc_te || '',
+            danh_gia: data.danh_gia || '',
+            ly_do_ng2: data.ly_do_ng2 || ''
           });
         });
       });
@@ -376,33 +334,61 @@ export default function KeHoachDanhGiaNoiBo() {
 
       if (response.ok) {
         alert(selectedRecordName ? "Đã lưu bản ghi thành công!" : "Tạo mới kế hoạch thành công!");
-        
-        if (isPlanningMode) {
-            fetchRecords(); 
-        }
-      } else { alert("Lỗi khi gửi dữ liệu."); }
-    } catch (error) { console.error(error); }
-    finally { setIsSaving(false); }
+        if (isPlanningMode) { fetchRecords(); }
+        return true;
+      } else { 
+        alert("Lỗi khi gửi dữ liệu."); 
+        return false;
+      }
+    } catch (error) { 
+      console.error(error); 
+      return false;
+    } finally { 
+      setIsSaving(false); 
+    }
+  };
+
+  // --- 9. XỬ LÝ LƯU BIỆN PHÁP TỪ POPUP LỊCH SỬ ---
+  const handleSaveFromChild = async (updatedItem) => {
+    const newBangKh = [...formData.bang_kh];
+    const empIndex = newBangKh.findIndex(e => e.ma_nv === updatedItem.ma_nv);
+    
+    if (empIndex > -1) {
+      const dayInt = parseInt(updatedItem.ngay.split('-')[2] || updatedItem.ngay);
+      
+      if (newBangKh[empIndex].plannedDays[dayInt]) {
+          newBangKh[empIndex].plannedDays[dayInt] = {
+            ...newBangKh[empIndex].plannedDays[dayInt],
+            bien_phap: updatedItem.bien_phap,
+            ma_ld: updatedItem.ma_ld,
+            han_dinh: updatedItem.han_dinh,
+            // 💡 BỔ SUNG CẬP NHẬT TRẠNG THÁI VÀO ĐÂY
+            trang_thai: updatedItem.trang_thai 
+          };
+      }
+    }
+    
+    const success = await handleSaveData(newBangKh);
+    if (success) {
+      setFormData(prev => ({ ...prev, bang_kh: newBangKh }));
+    }
+    return success;
   };
 
   return (
     <div className="flex h-screen bg-slate-100 p-2 gap-2 overflow-hidden font-sans text-slate-800">
       
-      {/* KHỐI NỘI DUNG CHÍNH (FULL WIDTH) */}
+      {/* KHỐI NỘI DUNG CHÍNH */}
       <div className="flex-1 bg-white rounded-lg shadow-lg border border-slate-200 flex flex-col overflow-hidden relative">
-        
-        {/* HEADER TOOLBAR */}
         <div className="px-4 py-2 border-b flex items-center justify-between bg-white shrink-0 gap-4 shadow-sm z-10">
           <div className="flex items-center gap-4 flex-1">
             <h2 className="text-sm font-black text-slate-800 uppercase border-l-4 border-blue-600 pl-3 tracking-tighter shrink-0">
               KẾ HOẠCH ĐÁNH GIÁ 5S
             </h2>
-            
             <div className="flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Bộ phận:</span>
                 <span className="text-[11px] font-black text-blue-600 uppercase tracking-tight italic">{formData.bo_phan || "..."}</span>
             </div>
-            
             <div className="flex items-center gap-2">
                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Kỳ:</span>
                 <select 
@@ -416,8 +402,6 @@ export default function KeHoachDanhGiaNoiBo() {
           </div>
 
           <div className="flex gap-3 items-center">
-            
-            {/* Nút Xem chi tiết lỗi / Quay lại bảng */}
             {viewMode === 'matrix' ? (
                 <button 
                   onClick={() => setViewMode('details')}
@@ -434,9 +418,7 @@ export default function KeHoachDanhGiaNoiBo() {
                   QUAY LẠI BẢNG KẾ HOẠCH
                 </button>
             )}
-
             <div className="w-px h-6 bg-slate-200 mx-1"></div>
-
             {selectedRecordName && viewMode === 'matrix' && (
                 <button 
                   onClick={() => setIsPlanningMode(!isPlanningMode)}
@@ -447,7 +429,6 @@ export default function KeHoachDanhGiaNoiBo() {
                   {isPlanningMode ? 'ĐANG BẬT: SỬA KẾ HOẠCH' : 'SỬA KẾ HOẠCH'}
                 </button>
             )}
-
             {isPlanningMode && viewMode === 'matrix' && (
               <button 
                   onClick={() => handleSaveData()} 
@@ -460,13 +441,8 @@ export default function KeHoachDanhGiaNoiBo() {
           </div>
         </div>
 
-        {/* ========================================= */}
-        {/* NỘI DUNG CHÍNH (Đổi giữa Bảng Matrix và Detail) */}
-        {/* ========================================= */}
         <div className="flex-1 overflow-hidden flex flex-col p-2 bg-slate-50">
-          
           {viewMode === 'matrix' ? (
-            /* 1. HIỂN THỊ BẢNG MATRIX */
             <div className="flex-1 border border-slate-200 rounded-md overflow-auto bg-white shadow-inner">
               <table className="w-full border-collapse table-fixed min-w-[1200px]">
                 <thead className="sticky top-0 z-10 bg-slate-800 text-white shadow-md">
@@ -538,64 +514,28 @@ export default function KeHoachDanhGiaNoiBo() {
                 </tbody>
               </table>
             </div>
-
           ) : (
-            
-            /* 2. HIỂN THỊ DANH SÁCH CHI TIẾT NG */
-            <div className="flex-1 overflow-y-auto">
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {ngRecords.length === 0 ? (
-                  <div className="col-span-full p-10 text-center text-slate-400 font-bold text-sm">
-                    Không có vi phạm (NG) nào trong tháng này.
-                  </div>
-                ) : (
-                  ngRecords.map((item, idx) => (
-                    <div key={idx} className="bg-white rounded-xl shadow-sm border border-red-200 overflow-hidden flex flex-col transition-all hover:shadow-md">
-                      <div className="bg-red-50 border-b border-red-100 p-2 px-3 flex justify-between items-center">
-                        <span className="font-black text-xs text-red-700">{item.ten_nv}</span>
-                        <span className="bg-red-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full">
-                          NGÀY {item.ngay.split('-')[2]} {/* Hiển thị ngày */}
-                        </span>
-                      </div>
-                      <div className="p-3 flex gap-3 flex-1">
-                        <div className="w-20 h-20 bg-slate-100 rounded border border-slate-200 overflow-hidden shrink-0 shadow-inner">
-                          {item.anh ? (
-                             <SecureImage path={item.anh} apiToken={TOKEN} />
-                          ) : (
-                             <div className="w-full h-full flex items-center justify-center text-[9px] text-slate-400 italic">No image</div>
-                          )}
-                        </div>
-                        <div className="flex-1 flex flex-col">
-                          <span className="text-[10px] font-bold text-slate-500 uppercase">Vị trí: <span className="text-red-600 normal-case">{item.vi_tri || "Chưa xác định"}</span></span>
-                          <span className="text-[10px] font-bold text-slate-500 uppercase mt-1">Mô tả vấn đề:</span>
-                          <div className="mt-1 text-xs text-slate-800 italic bg-slate-50 p-2 rounded border border-slate-100 flex-1">
-                            {item.van_de || <span className="text-slate-400">Không có mô tả...</span>}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
+            <LichSuKeHoachDanhGiaNoiBo 
+              ngRecords={ngRecords} 
+              token={TOKEN} 
+              thang={formData.thang} 
+              onSaveRecord={handleSaveFromChild}
+              isSaving={isSaving}
+            />
           )}
-
         </div>
       </div>
 
-      {/* ========================================= */}
-      {/* 💡 MODAL ĐÁNH GIÁ (Chỉ hiện khi Click ô Xám ở Mode thường) */}
-      {/* ========================================= */}
+      {/* POPUP ĐÁNH GIÁ (Của Nhân Viên) */}
       {evalModal.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-fade-in">
-            <div className="bg-blue-600 text-white px-4 py-3 flex justify-between items-center">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-fade-in max-h-screen">
+            <div className="bg-blue-600 text-white px-4 py-3 flex justify-between items-center shrink-0">
               <h3 className="font-bold text-sm">Đánh giá 5S (Ngày {evalModal.day}/{formData.thang})</h3>
               <button onClick={() => setEvalModal(prev => ({...prev, isOpen: false}))} className="text-white/70 hover:text-white">&times;</button>
             </div>
             
-            <div className="p-4 space-y-4">
+            <div className="p-4 space-y-4 overflow-y-auto">
               <div className="bg-blue-50 border border-blue-100 p-2 rounded-lg text-xs">
                  <span className="font-bold text-blue-800">Nhân viên: </span> 
                  {formData.bang_kh[evalModal.rowIndex]?.ho_va_ten} ({formData.bang_kh[evalModal.rowIndex]?.ma_nv})
@@ -621,11 +561,8 @@ export default function KeHoachDanhGiaNoiBo() {
 
               {evalModal.danh_gia_tinh_trang === 'NG' && (
                 <div className="space-y-3 animate-fade-in">
-                  
-                  {/* TRƯỜNG VỊ TRÍ (DROPDOWN DYNAMIC) */}
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Vị trí (Hạng mục) <span className="text-red-500">*</span></label>
-                    
                     {isLoadingViTri ? (
                       <div className="w-full border border-slate-200 bg-slate-50 rounded p-2 text-[10px] text-slate-500 italic animate-pulse">
                         Đang tải danh sách hạng mục của nhân viên...
@@ -643,11 +580,8 @@ export default function KeHoachDanhGiaNoiBo() {
                       </select>
                     ) : (
                       <input 
-                        type="text"
-                        value={evalModal.vi_tri}
-                        onChange={e => setEvalModal(prev => ({...prev, vi_tri: e.target.value}))}
-                        className="w-full border border-red-200 bg-red-50 rounded p-2 text-xs outline-none focus:border-red-400"
-                        placeholder="Chưa có danh sách hạng mục tự động, nhập tay..."
+                        type="text" value={evalModal.vi_tri} onChange={e => setEvalModal(prev => ({...prev, vi_tri: e.target.value}))}
+                        className="w-full border border-red-200 bg-red-50 rounded p-2 text-xs outline-none focus:border-red-400" placeholder="Nhập tay..."
                       />
                     )}
                   </div>
@@ -655,12 +589,36 @@ export default function KeHoachDanhGiaNoiBo() {
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Vấn đề / Lý do <span className="text-red-500">*</span></label>
                     <textarea 
-                      value={evalModal.van_de}
-                      onChange={e => setEvalModal(prev => ({...prev, van_de: e.target.value}))}
-                      className="w-full border border-red-200 bg-red-50 rounded p-2 text-xs outline-none focus:border-red-400"
-                      rows={2} placeholder="Mô tả lỗi vi phạm..."
+                      value={evalModal.van_de} onChange={e => setEvalModal(prev => ({...prev, van_de: e.target.value}))}
+                      className="w-full border border-red-200 bg-red-50 rounded p-2 text-xs outline-none focus:border-red-400" rows={2} placeholder="Mô tả lỗi vi phạm..."
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Biện pháp khắc phục</label>
+                    <textarea 
+                      value={evalModal.bien_phap} onChange={e => setEvalModal(prev => ({...prev, bien_phap: e.target.value}))}
+                      className="w-full border border-slate-200 bg-white rounded p-2 text-xs outline-none focus:border-blue-400" rows={2} placeholder="Nhập biện pháp xử lý..."
+                    />
+                  </div>
+
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Bởi (Mã NV Đánh giá)</label>
+                      <input 
+                        type="text" value={evalModal.ma_ld} readOnly
+                        className="w-full border border-slate-200 bg-slate-100 text-slate-500 rounded p-2 text-xs outline-none cursor-not-allowed font-medium"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Hạn định</label>
+                      <input 
+                        type="date" value={evalModal.han_dinh} onChange={e => setEvalModal(prev => ({...prev, han_dinh: e.target.value}))}
+                        className="w-full border border-slate-200 bg-white rounded p-2 text-xs outline-none focus:border-blue-400"
+                      />
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Đính kèm ảnh chứng minh</label>
                     <input 
@@ -672,11 +630,12 @@ export default function KeHoachDanhGiaNoiBo() {
                       <p className="text-[9px] text-green-600 mt-1 italic">Đã có ảnh cũ trên hệ thống</p>
                     )}
                   </div>
+
                 </div>
               )}
             </div>
 
-            <div className="p-3 border-t bg-slate-50 flex gap-2">
+            <div className="p-3 border-t bg-slate-50 flex gap-2 shrink-0">
               <button onClick={() => setEvalModal(prev => ({...prev, isOpen: false}))} className="flex-1 py-2 bg-slate-200 text-slate-600 rounded text-xs font-bold hover:bg-slate-300">HỦY</button>
               <button onClick={handleSubmitEvaluation} disabled={isSaving} className="flex-[2] py-2 bg-blue-600 text-white rounded text-xs font-bold hover:bg-blue-700 shadow flex justify-center items-center">
                 {isSaving ? "ĐANG LƯU..." : "LƯU KẾT QUẢ"}
@@ -685,7 +644,6 @@ export default function KeHoachDanhGiaNoiBo() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

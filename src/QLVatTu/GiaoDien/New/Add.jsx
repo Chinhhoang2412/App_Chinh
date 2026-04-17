@@ -262,12 +262,12 @@ const Add = ({ showDialog, setShowDialog, fetchData }) => {
                     key={index}
                     className="p-2 hover:bg-gray-200 cursor-pointer"
                     onMouseDown={() => {
-                      setViTri(item);
+                      setViTri(item.ten_vitri);
                       setSuggestVitri([]);
                       setShowSuggestVitri(false);
                     }}
                   >
-                    {item}
+                    {item.ten_vitri}
                   </div>
                 ))}
               </div>

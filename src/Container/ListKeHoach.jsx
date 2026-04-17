@@ -14,7 +14,7 @@ const ListKeHoach = ({ setCount }) => {
   const navigate = useNavigate();
 
   const fetchData = async (date) => {
-    const apiUrl = `https://apps.htmp.vn:444/api/resource/Dang Ky Xe/?limit=1000&fields=["name","ngay_vao","don_vi_chu_quan","noi_giao_nhan","sl_dk","tg_vao_dk","tg_ra_dk","tai_trong","bien_so_xe","ho_ten_lai_xe","tg_dk","trang_thai"]&filters=[["ngay_vao","=","${date}"],["trang_thai","=","Chưa đăng ký"]]`;
+    const apiUrl = `https://apps.htmp.vn:444/api/resource/Dang Ky Xe/?limit=1000&fields=["name","ngay_vao","lot_cvn","don_vi_chu_quan","noi_giao_nhan","sl_dk","tg_vao_dk","tg_ra_dk","tai_trong","bien_so_xe","ho_ten_lai_xe","tg_dk","trang_thai"]&filters=[["ngay_vao","=","${date}"],["trang_thai","=","Chưa đăng ký"]]`;
     const response = await fetch(apiUrl, {
       method: "GET",
       headers: {
@@ -90,6 +90,7 @@ const ListKeHoach = ({ setCount }) => {
               {/* <th className="border px-2 py-1">Ngày vào</th> */}
               <th className="border px-2 py-1">Đơn vị vận chuyển</th>
               <th className="border px-2 py-1">Nơi giao/nhận</th>
+              <th className="border px-2 py-1">Lot giờ CVN</th>
               <th className="border px-2 py-1">TG vào dự kiến</th>
               <th className="border px-2 py-1">Tải trọng</th>
               <th className="border px-2 py-1">Hành động</th>
@@ -164,6 +165,7 @@ const ListKeHoach = ({ setCount }) => {
                 <tr key={item.name} className="hover:bg-gray-50">
                   <td className="border px-2 py-1">{item.don_vi_chu_quan}</td>
                   <td className="border px-2 py-1">{item.noi_giao_nhan}</td>
+                  <td className="border px-2 py-1">{item.lot_cvn}</td>
                   <td className="border px-2 py-1">{item.tg_vao_dk}</td>
                   <td className="border px-2 py-1">{item.tai_trong}</td>
                   <td className="border p-2">

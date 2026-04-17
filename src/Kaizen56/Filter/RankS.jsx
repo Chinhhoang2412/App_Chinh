@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import ChitietKz from "../Crud/ChitietKz";
 import { toast } from "react-toastify";
+import * as XLSX from "xlsx";
 
 const RankS = () => {
   const [data, setData] = useState([]);
@@ -83,8 +84,8 @@ const RankS = () => {
         return;
       }
       bodyData["reason"] = reason;
-      bodyData["rs_duyet"] = ""; 
-      bodyData["tp_duyet"] = "Trả lại"; 
+      bodyData["rs_duyet"] = "";
+      bodyData["tp_duyet"] = "Trả lại";
     }
     const postData = await fetch(
       `https://apps.htmp.vn:444/api/resource/Kaizen/${name}`,
@@ -101,6 +102,35 @@ const RankS = () => {
       toast.success(`Phê duyệt thành công !`);
       await fetchData();
     }
+  };
+
+  const handleExportExcel = () => {
+    if (!data || data.length === 0) {
+      toast.warn("Không có dữ liệu để xuất");
+      return;
+    }
+
+    const exportData = data.map((item, index) => ({
+      STT: index + 1,
+      Ngày: item.ngay,
+      "Mã NV": item.ma_nv,
+      "Họ tên": item.ho_ten,
+      "Bộ phận": item.bo_phan,
+      "Phòng ban": item.phong_ban,
+      "Chủ đề": item.chu_de,
+      Total: item.total,
+      Rank: item.rank,
+      "Phân loại": item.hieu_qua,
+      "Lý do trả lại": item.reason,
+      "Trạng thái": item.tp_duyet,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(workbook, worksheet, "RankS");
+
+    XLSX.writeFile(workbook, `RankS_${fromDate}_to_${toDate}.xlsx`);
   };
 
   return (
@@ -120,6 +150,12 @@ const RankS = () => {
           onChange={(e) => setToDate(e.target.value)}
           className="border rounded px-2 py-1"
         />
+        <button
+          onClick={handleExportExcel}
+          className="px-4 py-2 rounded bg-blue-500 text-white ml-2"
+        >
+          Xuất Excel
+        </button>
         <button
           disabled={Object.values(checkedItems).filter(Boolean).length === 0}
           onClick={() => {
@@ -210,7 +246,7 @@ const RankS = () => {
         </thead>
         <tbody>
           {data.length > 0 ? (
-            data.map((item,index) => (
+            data.map((item, index) => (
               <tr key={item.name}>
                 <td className="border p-2 border-black text-center">
                   <input
@@ -219,7 +255,7 @@ const RankS = () => {
                     onChange={() => handleCheck(item.name)}
                   />
                 </td>
-                <td className="border p-2 border-black">{index+1}</td>
+                <td className="border p-2 border-black">{index + 1}</td>
                 <td className="border p-2 border-black">{item.ngay}</td>
                 <td className="border p-2 border-black">{item.ma_nv}</td>
                 <td className="border p-2 border-black">{item.ho_ten}</td>

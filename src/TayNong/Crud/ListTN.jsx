@@ -112,12 +112,7 @@ const ListTN = () => {
   return (
     <div className="p-5">
       <div className="flex justify-between items-center mb-4">
-        <button
-          onClick={() => navigate("/")}
-          className="bg-gray-500 text-white px-3 py-1 rounded"
-        >
-          ← Back
-        </button>
+        
         <h2 className="text-xl font-bold">Danh sách khai báo</h2>
         <button
           onClick={exportExcel}

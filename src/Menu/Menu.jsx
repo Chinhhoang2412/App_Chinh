@@ -19,6 +19,7 @@ import {
   faFlask,
   faTriangleExclamation,
   faClipboardCheck,
+  faCar,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Card, Typography } from "antd";
@@ -124,13 +125,6 @@ const Menu = () => {
       tone: "orange",
     },
     {
-      key: "ban-tem-vt",
-      title: "Bắn tem vật tư",
-      icon: faWarehouse,
-      to: "/ban-tem-vt",
-      tone: "cyan",
-    },
-    {
       key: "co-dien",
       title: "Sửa chữa thiết bị (CĐ)",
       icon: faBolt,
@@ -180,6 +174,13 @@ const Menu = () => {
       title: "Quản lý xe vào ra",
       icon: faTruck,
       to: "/dk-xe",
+      tone: "teal",
+    },
+    {
+      key: "dieu-xe",
+      title: "Quản lý điều xe",
+      icon: faCar,
+      to: "/dieu-xe",
       tone: "teal",
     },
     {

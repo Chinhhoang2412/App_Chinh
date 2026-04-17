@@ -14,7 +14,11 @@ const TongHop = () => {
 
   useEffect(() => {
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString("en-CA");
+    const firstDay = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      1
+    ).toLocaleDateString("en-CA");
     const today = now.toLocaleDateString("en-CA");
     setFromDate(firstDay);
     setToDate(today);
@@ -52,7 +56,7 @@ const TongHop = () => {
       "ma_khuon",
       "ma_sp",
       "kz_duyet",
-      "done"
+      "done",
     ]);
 
     const response = await fetch(
@@ -72,17 +76,28 @@ const TongHop = () => {
 
   const getTienThuong = (rank) => {
     switch (rank?.toUpperCase()) {
-      case "A": return 20000;
-      case "B": return 40000;
-      case "C": return 80000;
-      case "D": return 150000;
-      case "E": return 300000;
-      case "SA": return 500000;
-      case "SB": return 1000000;
-      case "SC": return 1500000;
-      case "SD": return 2000000;
-      case "SE": return ">2000000";
-      default: return 0;
+      case "A":
+        return 20000;
+      case "B":
+        return 40000;
+      case "C":
+        return 80000;
+      case "D":
+        return 150000;
+      case "E":
+        return 300000;
+      case "SA":
+        return 500000;
+      case "SB":
+        return 1000000;
+      case "SC":
+        return 1500000;
+      case "SD":
+        return 2000000;
+      case "SE":
+        return ">2000000";
+      default:
+        return 0;
     }
   };
 
@@ -90,26 +105,26 @@ const TongHop = () => {
     if (filteredData.length === 0) return;
 
     const worksheetData = filteredData.map((item) => ({
-    "Ngày": item.ngay,
-    "Mã NV": item.ma_nv,
-    "Họ tên": item.ho_ten,
-    "Bộ phận": item.bo_phan,
-    "Phòng ban": item.phong_ban,
-    "Chủ đề": item.chu_de,
-    "Done": item.done === 1 ? "Đã" : "Chưa",
-    "Mã khuôn": item.ma_khuon,
-    "Mã SP/Mã NVL": item.ma_sp,
-    "Giảm nhân sự": item.giam_nhan_su,
-    "Giảm chi phí (vnđ)": item.giam_chi_phi ,
-    "Giảm thời gian (h)": item.giam_time,
-    "Giảm diện tích (m2)": item.giam_dien_tich,
-    "Lợi ích khác": item.loi_ich,
-    "Tổng điểm": item.total,
-    "Rank": item.rank,
-    "Tiền thưởng (vnđ)": getTienThuong(item.rank),
-    "Phân loại": item.hieu_qua,
-    "Trạng thái": item.kz_duyet,
-  }));
+      Ngày: item.ngay,
+      "Mã NV": item.ma_nv,
+      "Họ tên": item.ho_ten,
+      "Bộ phận": item.bo_phan,
+      "Phòng ban": item.phong_ban,
+      "Chủ đề": item.chu_de,
+      Done: item.done === 1 ? "Đã" : "Chưa",
+      "Mã khuôn/Vị trí": item.ma_khuon,
+      "Mã SP/Mã NVL": item.ma_sp,
+      "Giảm nhân sự": item.giam_nhan_su,
+      "Giảm chi phí (vnđ)": item.giam_chi_phi,
+      "Giảm thời gian (h)": item.giam_time,
+      "Giảm diện tích (m2)": item.giam_dien_tich,
+      "Lợi ích khác": item.loi_ich,
+      "Tổng điểm": item.total,
+      Rank: item.rank,
+      "Tiền thưởng (vnđ)": getTienThuong(item.rank),
+      "Phân loại": item.hieu_qua,
+      "Trạng thái": item.kz_duyet === "Duyệt" ? "Đã kiểm tra" : item.kz_duyet,
+    }));
 
     const worksheet = XLSX.utils.json_to_sheet(worksheetData);
     const workbook = XLSX.utils.book_new();
@@ -119,13 +134,17 @@ const TongHop = () => {
 
   const filteredData = data.filter((item) => {
     const matchMaNv =
-      maNvFilter.trim() === "" || item.ma_nv?.toLowerCase().includes(maNvFilter.toLowerCase());
+      maNvFilter.trim() === "" ||
+      item.ma_nv?.toLowerCase().includes(maNvFilter.toLowerCase());
     const matchBoPhan =
-      boPhanFilter.trim() === "" || item.bo_phan?.toLowerCase().includes(boPhanFilter.toLowerCase());
+      boPhanFilter.trim() === "" ||
+      item.bo_phan?.toLowerCase().includes(boPhanFilter.toLowerCase());
     const matchPhongBan =
-      phongBanFilter.trim() === "" || item.phong_ban?.toLowerCase().includes(phongBanFilter.toLowerCase());
+      phongBanFilter.trim() === "" ||
+      item.phong_ban?.toLowerCase().includes(phongBanFilter.toLowerCase());
     const matchRank =
-      rankFilter.trim() === "" || item.rank?.toLowerCase().includes(rankFilter.toLowerCase());
+      rankFilter.trim() === "" ||
+      item.rank?.toLowerCase().includes(rankFilter.toLowerCase());
     return matchMaNv && matchBoPhan && matchPhongBan && matchRank;
   });
 
@@ -194,9 +213,9 @@ const TongHop = () => {
             <th className="border border-black p-2">Phòng ban</th>
             <th className="border border-black p-2">Chủ đề</th>
             <th className="border border-black p-2">Đã thực hiện</th>
-            <th className="border border-black p-2">Mã khuôn</th>
+            <th className="border border-black p-2">Mã khuôn/Vị trí</th>
             <th className="border border-black p-2">Mã SP/Mã NVL</th>
-            <th className="border border-black p-2">Giảm nhân sự  </th>
+            <th className="border border-black p-2">Giảm nhân sự </th>
             <th className="border border-black p-2">Giảm chi phí (vnđ)</th>
             <th className="border border-black p-2">Giảm thời gian (h)</th>
             <th className="border border-black p-2">Giảm diện tích (m2)</th>
@@ -220,13 +239,19 @@ const TongHop = () => {
                 <td className="border border-black p-2">{item.bo_phan}</td>
                 <td className="border border-black p-2">{item.phong_ban}</td>
                 <td className="border border-black p-2">{item.chu_de}</td>
-                <td className="border border-black p-2">{item.done ===1 ?"Đã" : "Chưa"}</td>
+                <td className="border border-black p-2">
+                  {item.done === 1 ? "Đã" : "Chưa"}
+                </td>
                 <td className="border border-black p-2">{item.ma_khuon}</td>
                 <td className="border border-black p-2">{item.ma_sp}</td>
                 <td className="border border-black p-2">{item.giam_nhan_su}</td>
-                <td className="border border-black p-2">{(item.giam_chi_phi).toLocaleString()}</td>
+                <td className="border border-black p-2">
+                  {item.giam_chi_phi.toLocaleString()}
+                </td>
                 <td className="border border-black p-2">{item.giam_time}</td>
-                <td className="border border-black p-2">{item.giam_dien_tich}</td>
+                <td className="border border-black p-2">
+                  {item.giam_dien_tich}
+                </td>
                 <td className="border border-black p-2">{item.loi_ich}</td>
                 <td className="border border-black p-2">{item.total}</td>
                 <td className="border border-black p-2">{item.rank}</td>
@@ -234,7 +259,9 @@ const TongHop = () => {
                   {getTienThuong(item.rank).toLocaleString()}
                 </td>
                 <td className="border border-black p-2">{item.hieu_qua}</td>
-                <td className="border border-black p-2">{item.kz_duyet}</td>
+                <td className="border border-black p-2">
+                  {item.kz_duyet === "Duyệt" ? "Đã kiểm tra" : item.kz_duyet}
+                </td>
                 <td className="border border-black p-2">
                   <button
                     onClick={() => setSelectedName(item.name)}

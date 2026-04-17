@@ -12,7 +12,7 @@ const ListDangKy = ({ setCount }) => {
 });
 
   const fetchData = async (date) => {
-    const apiUrl = `https://apps.htmp.vn:444/api/resource/Dang Ky Xe/?limit=1000&fields=["name","chua_cho_vao","don_vi_chu_quan","noi_giao_nhan","tai_trong","bien_so_xe","ho_ten_lai_xe","tg_dk","tg_vao_dk","so_luong_vao","loai_hang_vao"]&filters=[["ngay_vao","=","${date}"],["trang_thai","=","Đã đăng ký"]]`;
+    const apiUrl = `https://apps.htmp.vn:444/api/resource/Dang Ky Xe/?limit=1000&fields=["name","lot_cvn","chua_cho_vao","don_vi_chu_quan","noi_giao_nhan","tai_trong","bien_so_xe","ho_ten_lai_xe","tg_dk","tg_vao_dk","so_luong_vao","loai_hang_vao"]&filters=[["ngay_vao","=","${date}"],["trang_thai","=","Đã đăng ký"]]`;
     const response = await fetch(apiUrl, {
       method: "GET",
       headers: {
@@ -163,6 +163,7 @@ const ListDangKy = ({ setCount }) => {
               <th className="border px-2 py-1">Tải trọng</th>
               <th className="border px-2 py-1">Biển số</th>
               <th className="border px-2 py-1">Tài xế</th>
+              <th className="border px-2 py-1">Lot giờ CVN</th>
               <th className="border px-2 py-1">TG vào dự kiến</th>
               <th className="border px-2 py-1">TG đăng ký</th>
               <th className="border px-2 py-1">Loại hàng vào</th>
@@ -204,6 +205,7 @@ const ListDangKy = ({ setCount }) => {
                       <td className="border px-2 py-1">
                         {item.ho_ten_lai_xe || ""}
                       </td>
+                      <td className="border px-2 py-1">{item.lot_cvn || ""}</td>
                       <td className="border px-2 py-1">{item.tg_vao_dk || ""}</td>
                       <td className="border px-2 py-1">{item.tg_dk || ""}</td>
                       <td className="border px-2 py-1">

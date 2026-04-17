@@ -20,8 +20,6 @@ const ThongKe_5s = () => {
   const [allDataTB, setAllDataTB] = useState([]);
   const [filteredDataTB, setFilteredDataTB] = useState([]);
 
-
-
   const fetchData = async () => {
     try {
       const response = await fetch(
@@ -91,7 +89,7 @@ const ThongKe_5s = () => {
     if (allDataTB.length > 0) {
       filterDataByMonthTB(month, allDataTB); // Gọi API với tháng đã chọn
     }
-  }, [month, allData,allDataTB]);
+  }, [month, allData, allDataTB]);
 
   // Hàm xử lý thay đổi tháng
   const handleMonthChange = (e) => {
@@ -101,29 +99,7 @@ const ThongKe_5s = () => {
   return (
     <div>
       <div className="flex flex-col ">
-        <div className="bg-purple-600 flex items-center justify-between p-2">
-          <button className="text-white">
-            <Link to="/ql-5s">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </Link>
-          </button>
-          <span></span>
-          <span className="text-white text-4xl font-bold">
-            THỐNG KÊ ĐIỂM 5S
-          </span>
+        <div className="flex items-center justify-between p-2 mb-2">
           <span>
             <div className="font-bold  rounded-md ">
               <label className="text-white" htmlFor="month">
@@ -147,7 +123,7 @@ const ThongKe_5s = () => {
             <Rank_gan_nhat data={filteredDataTB} />
             <Rank_tb data={filteredDataTB} />
             <Phat_hien data={filteredData} />
-            <So_sanh data={allData}/>
+            <So_sanh data={allData} />
           </div>
         ) : (
           <p>Không có dữ liệu cho tháng đã chọn.</p>

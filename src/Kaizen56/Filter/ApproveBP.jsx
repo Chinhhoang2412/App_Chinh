@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ChitietKz from "../Crud/ChitietKz";
+import * as XLSX from "xlsx";
 
 const ApproveBP = () => {
   const [originalData, setOriginalData] = useState([]);
@@ -52,18 +53,26 @@ const ApproveBP = () => {
   }, [originalData, filterMaNv, filterBoPhan, filterRank]);
 
   const fetchData = async () => {
-    const pb = user?.phong_ban
+    const phongBan = user.phong_ban
       ?.replace(/^Phòng\s*/i, "")
       ?.toUpperCase()
       ?.trim();
-    const filter = [
+
+    const boPhan = user.bo_phan?.toLowerCase().trim();
+    let queryFilters = [
       ["ngay", ">=", fromDate],
       ["ngay", "<=", toDate],
-      ["phong_ban", "=", pb],
       ["tp_duyet", "=", "Duyệt"],
     ];
-
-    const filters = JSON.stringify(filter);
+    if (phongBan === "SẢN XUẤT") {
+      if (boPhan === "khuôn" || boPhan === "kỹ thuật") {
+        queryFilters.push(["phong_ban", "=", boPhan.toUpperCase()]);
+      } else {
+        queryFilters.push(["phong_ban", "=", phongBan]);
+      }
+    } else {
+      queryFilters.push(["phong_ban", "=", phongBan]);
+    }
 
     const fields = JSON.stringify([
       "name",
@@ -86,7 +95,9 @@ const ApproveBP = () => {
     ]);
 
     const response = await fetch(
-      `https://apps.htmp.vn:444/api/resource/Kaizen?limit=1000&fields=${fields}&filters=${filters}`,
+      `https://apps.htmp.vn:444/api/resource/Kaizen?limit=1000&fields=${fields}&filters=${encodeURIComponent(
+        JSON.stringify(queryFilters)
+      )}`,
       {
         method: "GET",
         headers: {
@@ -177,7 +188,10 @@ const ApproveBP = () => {
             onChange={(e) => setFilterRank(e.target.value)}
             className="border rounded px-2 py-1"
           />
-          <button onClick={handleExportExcel} className="bg-blue-500 text-white px-4 py-2 rounded">
+          <button
+            onClick={handleExportExcel}
+            className="bg-blue-500 text-white px-4 py-2 rounded"
+          >
             Xuất Excel
           </button>
         </div>

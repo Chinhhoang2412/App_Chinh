@@ -6,9 +6,12 @@ import { toast } from "react-toastify";
 import Select from "react-select";
 import KJS from "../BanTemVT/handyAPI";
 import { Vitri } from "./Vitri";
-import maShikyu from "../BanTemVT/Shikyu";
+import { searchVTKho } from "../Utils/Search";
 
 const InputKho = () => {
+  const [vtInput, setVTInput] = useState("");
+  const [suggestVT, setSuggestVT] = useState([]);
+  const [showSuggestVT, setShowSuggestVT] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [qrInput, setQrInput] = useState("");
@@ -30,6 +33,14 @@ const InputKho = () => {
     localStorage.setItem("arrTem", JSON.stringify(arrTem));
   }, [arrTem]);
 
+  const searchVT = async (txt) => {
+    const res = await searchVTKho(txt);
+    const data = res?.message || res || [];
+
+    setSuggestVT(data);
+    setShowSuggestVT(true);
+  };
+
   // 3. Lưu arrMa vào localStorage khi nó thay đổi
   useEffect(() => {
     localStorage.setItem("arrMa", JSON.stringify(arrMa));
@@ -40,11 +51,6 @@ const InputKho = () => {
       a.ten_vt.slice(0, 4).localeCompare(b.ten_vt.slice(0, 4))
     );
   };
-
-  const vtOptions = Vitri.map((e) => ({
-    value: e,
-    label: e,
-  }));
 
   window.onbeforeunload = function () {
     if (arrTem.length > 0) {
@@ -74,12 +80,6 @@ const InputKho = () => {
           } else {
             setArrMa((pre) => [...pre, value]);
           }
-        } else {
-          // If no ";" is present, check in maShikyu for the corresponding name
-          maShi= value;
-          const shikyuItem = maShikyu.find((item) => item.ma === maShi);
-          maVatTu = shikyuItem ? shikyuItem.mavt : "";
-          tenVT = shikyuItem ? shikyuItem.ten : "";
         }
 
         const existingItemIndex = arrTem.findIndex(
@@ -135,7 +135,7 @@ const InputKho = () => {
           id_hang: maVT,
           so_luong: soLuong,
           ma_nv: maNV,
-          ghi_chu:ghiChu,
+          ghi_chu: ghiChu,
         }),
       });
 
@@ -247,18 +247,18 @@ const InputKho = () => {
       deleteItem(index);
     }
   };
-  
+
   const calculateTotalQuantity = () => {
     return arrTem.reduce((total, item) => total + item.so_luong, 0);
   };
 
   const handleSoLuongChange = (index, value) => {
     const parsedValue = parseInt(value, 10);
-    if (parsedValue < 0 ) {
+    if (parsedValue < 0) {
       toast.warning("Số lượng phải là số nguyên lớn hơn 0!");
       return;
     }
-  
+
     const updatedArr = [...arrTem];
     updatedArr[index].so_luong = parsedValue;
     setArrTem(updatedArr);
@@ -275,30 +275,6 @@ const InputKho = () => {
         </button>
 
         <div className="text-white font-bold">INPUT</div>
-
-        <div className="hidden md:block">
-          <button className="text-white flex-shrink-0 p-1">
-            <Link to="/">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-4 w-4 md:h-6 md:w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </Link>
-          </button>
-        </div>
-        <div className="hidden md:block">
-          <span className="text-white text-4xl font-bold">QUẢN LÝ VẬT TƯ</span>
-        </div>
         <div></div>
       </div>
 
@@ -341,7 +317,6 @@ const InputKho = () => {
         {/* Phần thông tin nguồn */}
         <div className="border border-black p-2 bg-white rounded-md shadow-md">
           <div className="grid grid-cols-2 gap-2">
-
             <div>
               Mã NV:
               <input
@@ -352,16 +327,44 @@ const InputKho = () => {
               />
             </div>
 
-            <div>
+            <div className="relative">
               Vị trí:
-              <Select
-                options={vtOptions}
-                value={selectedDich}
-                onChange={(e) => setSelectedDich(e)}
-                placeholder="Chọn vị trí"
-                className="border border-black rounded-md w-full"
-                isClearable
+              <input
+                value={vtInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setVTInput(val);
+
+                  if (val.length >= 2) {
+                    searchVT(val);
+                  } else {
+                    setShowSuggestVT(false);
+                  }
+                }}
+                placeholder="Nhập vị trí..."
+                className="border border-black p-2 rounded-md w-full"
               />
+              {/* Dropdown gợi ý */}
+              {showSuggestVT && suggestVT.length > 0 && (
+                <div className="absolute z-50 bg-white border w-full max-h-40 overflow-auto rounded shadow">
+                  {suggestVT.map((item, index) => (
+                    <div
+                      key={index}
+                      onClick={() => {
+                        setSelectedDich({
+                          value: item.vi_tri,
+                          label: item.vi_tri,
+                        });
+                        setVTInput(item.vi_tri);
+                        setShowSuggestVT(false);
+                      }}
+                      className="p-2 hover:bg-gray-200 cursor-pointer"
+                    >
+                      {item.vi_tri}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="col-span-2">

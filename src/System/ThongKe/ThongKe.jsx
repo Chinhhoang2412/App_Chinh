@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
 import May from "./PhanLoai/May";
 import TenLoi from "./PhanLoai/TenLoi";
 import BoPhan from "./PhanLoai/BoPhan";
@@ -7,91 +6,81 @@ import Kho from "./PhanLoai/Kho";
 import Kho_SX from "./PhanLoai/Kho_SX";
 import Lenh from "./PhanLoai/Lenh";
 
-const getCurrentDate = () => {
-  const today = new Date();
-  return today.toISOString().split("T")[0];
-};
+/* ===== UTIL ===== */
+const getCurrentDate = () =>
+  new Date().toISOString().split("T")[0];
+
+/* ===== CONFIG ===== */
+const COMPONENTS = [
+  { Comp: May },
+  { Comp: BoPhan },
+  { Comp: TenLoi },
+  { Comp: Lenh, noTop: true },
+  { Comp: Kho, noFilter: true },
+  { Comp: Kho_SX, noFilter: true },
+];
 
 const ThongKe = () => {
-  const [startDate, setStartDate] = useState(getCurrentDate());
-  const [endDate, setEndDate] = useState(getCurrentDate());
-  const [topN, setTopN] = useState(5);
+  const [filters, setFilters] = useState({
+    startDate: getCurrentDate(),
+    endDate: getCurrentDate(),
+    topN: 5,
+  });
+
+  const { startDate, endDate, topN } = filters;
+
+  const update = (key, value) =>
+    setFilters((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <div className="bg-gray-100">
-      <div className="bg-blue-600 p-4 flex items-center justify-between mb-4">
-        <button className="text-white">
-          <Link to="/calling-system">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-          </Link>
-        </button>
-        <div className="flex items-center">
-          {/* <img src="/logo.png" alt="Logo" className="h-12 mr-4" /> */}
-          <span className="text-white text-3xl font-bold">THỐNG KÊ</span>
-        </div>
-        <div></div>
-      </div>
-      <div className="flex items-center justify-center space-x-4">
-        <div className="font-bold">Bắt đầu</div>
+    <div className="bg-gray-100 p-4">
+      {/* FILTER */}
+      <div className="flex flex-wrap items-center justify-center gap-4 mb-4">
+        <b>Bắt đầu</b>
         <input
           type="date"
-          className="p-2"
           value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
+          onChange={(e) => update("startDate", e.target.value)}
+          className="p-2 border rounded"
         />
 
-        <div className="font-bold">Kết thúc</div>
+        <b>Kết thúc</b>
         <input
           type="date"
-          className="p-2"
           value={endDate}
-          onChange={(e) => setEndDate(e.target.value)}
+          onChange={(e) => update("endDate", e.target.value)}
+          className="p-2 border rounded"
         />
+
         <div>
-          <label className="font-bold">Hiển thị top: </label>
+          <b>Top:</b>
           <select
             value={topN}
-            onChange={(e) => setTopN(Number(e.target.value))}
+            onChange={(e) => update("topN", Number(e.target.value))}
+            className="ml-2 p-2 border rounded"
           >
-            <option value={5}>Top 5</option>
-            <option value={10}>Top 10</option>
-            <option value={20}>Top 20</option>
+            {[5, 10, 20].map((n) => (
+              <option key={n} value={n}>
+                Top {n}
+              </option>
+            ))}
           </select>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4 mx-2">
-        <div className=" border">
-          <May startDate={startDate} endDate={endDate} topN={topN} />
-        </div>
-        <div className=" border">
-          <BoPhan startDate={startDate} endDate={endDate} topN={topN} />
-        </div>
 
-        <div className="border">
-          <TenLoi startDate={startDate} endDate={endDate} topN={topN} />
-        </div>
-        <div className="border">
-          <Lenh startDate={startDate} endDate={endDate}/>
-        </div>
-        <div className="border">
-          <Kho/>
-        </div>
-        <div className="border">
-          <Kho_SX/>
-        </div>
+      {/* GRID */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {COMPONENTS.map(({ Comp, noTop, noFilter }, index) => (
+          <div
+            key={index}
+            className="bg-white border rounded-md shadow-sm p-2"
+          >
+            <Comp
+              {...(!noFilter && { startDate, endDate })}
+              {...(!noTop && { topN })}
+            />
+          </div>
+        ))}
       </div>
     </div>
   );

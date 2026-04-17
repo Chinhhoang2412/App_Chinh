@@ -223,8 +223,8 @@ function SoDoPhanBo() {
   }
 
   return (
-    <>
-      <div className="flex flex-col items-center w-full pb-[50px] -mt-[32px]">
+    <div className="mx-auto">
+      <div className="mx-auto">
         <div className="flex flex-col items-center w-full">
           <div className="text-center w-full">
             <div
@@ -247,7 +247,7 @@ function SoDoPhanBo() {
         onClose={handleCloseModal}
         zone={selectedZone}
       />
-    </>
+    </div>
   );
 }
 

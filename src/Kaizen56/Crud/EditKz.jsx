@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import Zoom from "react-medium-image-zoom";
 import "react-medium-image-zoom/dist/styles.css";
+import { boPhanOptions } from "./data";
+import Select from "react-select";
 
 const EditKz = ({ name, onClose }) => {
   const [data, setData] = useState(null);
@@ -205,7 +207,7 @@ const EditKz = ({ name, onClose }) => {
     user &&
     data &&
     (user.ma_nv === data.ma_nv ||
-      ["Trưởng phòng", "Phó phòng"].includes(user.chuc_danh));
+      ["Trưởng phòng", "Phó phòng","Giám sát","Giám sát cấp cao"].includes(user.chuc_danh));
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
@@ -233,17 +235,22 @@ const EditKz = ({ name, onClose }) => {
           </div>
 
           <div className="flex items-center gap-1">
-            <label className="block font-semibold">Vị trí:</label>
-            <input
-              type="text"
-              value={edit?.vi_tri || ""}
-              onChange={(e) => handleChange("vi_tri", e.target.value)}
-              className="border w-1/2 rounded p-1 "
+            <label className="block font-semibold">BP được áp dụng:</label>
+            <Select
+              options={boPhanOptions}
+              value={
+                boPhanOptions.find((opt) => opt.value === edit?.vi_tri) || null
+              }
+              onChange={(selected) =>
+                handleChange("vi_tri", selected ? selected.value : "")
+              }
+              isClearable
+              className="w-full"
             />
           </div>
 
           <div className="flex items-center gap-1">
-            <label className="block font-semibold">Mã khuôn:</label>
+            <label className="block font-semibold">Mã khuôn/Vị trí:</label>
             <input
               type="text"
               value={edit?.ma_khuon || ""}

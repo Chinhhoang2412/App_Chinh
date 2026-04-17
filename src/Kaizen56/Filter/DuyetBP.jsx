@@ -31,6 +31,18 @@ const DuyetBP = () => {
     setToDate(today);
   }, []);
 
+  const getFrappeDateTime = () => {
+    const now = new Date();
+
+    const pad = (n) => n.toString().padStart(2, "0");
+
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
+      now.getDate()
+    )} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(
+      now.getSeconds()
+    )}`;
+  };
+
   const handleCheck = (name) => {
     setCheckedItems((prev) => ({ ...prev, [name]: !prev[name] }));
   };
@@ -97,83 +109,9 @@ const DuyetBP = () => {
     setData(Array.isArray(result.data) ? result.data : []);
   };
   useEffect(() => {
+    if (!user || !fromDate || !toDate) return;
     fetchData();
-  }, [fromDate, toDate]);
-
-  // const handleApprove = async (name, value, total, reason = "", rank = "") => {
-  //   const chucVu = user?.chuc_danh?.toLowerCase();
-  //   const phongBan = user?.phong_ban?.toLowerCase();
-
-  //   const notAllowRanks = ["C", "D", "E", "SD", "SE", "SA", "SB", "SC"];
-  //   const allowAB = [
-  //     "nhân viên cấp cao",
-  //     "giám sát",
-  //     "giám sát cấp cao",
-  //     "trưởng phòng",
-  //     "phó phòng",
-  //     "trưởng phòng cấp cao",
-  //   ];
-  //   const allowChucVu = ["trưởng phòng", "phó phòng", "trưởng phòng cấp cao"];
-
-  //   if (value === "Duyệt" && ["A", "B"].includes(rank?.toUpperCase())) {
-  //     if (
-  //       phongBan === "pc & logistics" &&
-  //       chucVu?.includes("nhân viên cấp cao")
-  //     ) {
-  //     } else if (!allowAB.some((v) => chucVu?.includes(v))) {
-  //       toast.warning("Bạn không đủ chức vụ để duyệt rank A,B");
-  //       return;
-  //     }
-  //   }
-
-  //   if (
-  //     value === "Duyệt" &&
-  //     notAllowRanks.includes(rank?.toUpperCase()) &&
-  //     !allowChucVu.some((v) => chucVu?.includes(v))
-  //   ) {
-  //     toast.warning("Bạn không đủ chức vụ để duyệt hạng mục này");
-  //     return;
-  //   }
-  //   try {
-  //     const bodyData = {
-  //       tp_duyet: value,
-  //       approver: user.ho_va_ten,
-  //       reason: "",
-  //     };
-  //     if (value === "Duyệt") {
-  //       if (total > 22) {
-  //         bodyData["rs_duyet"] = "Chờ duyệt";
-  //       } else {
-  //         bodyData["kz_duyet"] = "Chờ duyệt";
-  //       }
-  //     } else if (value === "Trả lại") {
-  //       if (!reason || reason.trim() === "") {
-  //         toast.warn("Không có lý do, hủy trả lại.");
-  //         return;
-  //       }
-  //       bodyData["reason"] = reason;
-  //     }
-  //     const postData = await fetch(
-  //       `https://apps.htmp.vn:444/api/resource/Kaizen/${name}`,
-  //       {
-  //         method: "PUT",
-  //         headers: {
-  //           Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
-  //           "Content-Type": "application/json",
-  //         },
-  //         body: JSON.stringify(bodyData),
-  //       }
-  //     );
-  //     if (postData.ok) {
-  //       toast.success(`Phê duyệt thành công !`);
-  //       await fetchData();
-  //     } else {
-  //       toast.error(`Có lỗi khi phê duyệt`);
-  //     }
-  //   } catch (error) {
-  //     toast.error(`Lỗi kết nối: ${error.message}`);
-  //   }
-  // };
+  }, [user, fromDate, toDate]);
 
   const handleApprove = async (name, value, total, reason = "", rank = "") => {
     const chucVu = user?.chuc_danh?.toLowerCase() || "";
@@ -213,7 +151,7 @@ const DuyetBP = () => {
 
       // ✅ duyệt
       if (value === "Duyệt") {
-        bodyData.tbp_date = new Date().toISOString();
+        bodyData.tbp_date = getFrappeDateTime();
         bodyData[total > 22 ? "rs_duyet" : "kz_duyet"] = "Chờ duyệt";
       }
 

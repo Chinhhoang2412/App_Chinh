@@ -243,9 +243,6 @@ const App = () => {
       <style>{`
             `}</style>
 
-      {/* Header Component */}
-      <Header title="Quản Lý Camera" showLogout={true} />
-
       {/* Main Content */}
       <main className="mx-auto px-4 py-4 sm:px-6 lg:px-8">
         {/* Loading State */}
@@ -281,11 +278,12 @@ const App = () => {
             }
           >
             <Table
+            className="compact-antd-table"
               rowKey={(record, index) => record.name || `${record.ip}-${index}`}
               columns={columns}
               dataSource={sortedAndFilteredData}
               pagination={false}
-              scroll={{ x: 1200, y: 520 }}
+              scroll={{ x: 1200, y: '70vh' }}
               locale={{
                 emptyText: (
                   <Empty description="Không tìm thấy dữ liệu camera phù hợp" />
@@ -302,8 +300,6 @@ const App = () => {
           </Card>
         )}
       </main>
-
-      <Footer />
     </div>
   );
 };

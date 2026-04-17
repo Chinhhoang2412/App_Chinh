@@ -4,7 +4,6 @@ import { lazy, Suspense, useState } from "react";
 import { useEffect } from "react";
 import axiosClient2 from "./Authentication/axiosClien2.js";
 import RedirectPage from "./RedirectPage.jsx";
-import React from "react";
 import DefaultLayout from "./Components/DefaultLayout.jsx";
 
 import { ConfigProvider } from "antd";
@@ -78,6 +77,9 @@ const AddTrip = lazy(() => import("./DieuXe/Crud/AddTrip"));
 const EditTrip = lazy(() => import("./DieuXe/Crud/EditTrip"));
 const TabTrip = lazy(() => import("./DieuXe/TabTrip"));
 const Manage = lazy(() => import("./DieuXe/Crud/Manage"));
+const TabVT = lazy(() => import("./NewQLVatTu/PC/TabVT.jsx"));
+const TransferNew = lazy(() => import("./NewQLVatTu/Handy/TransferHandy.jsx"));
+const BanTemVTNew = lazy(() => import("./NewQLVatTu/Handy/BanTemVT.jsx"));
 const ROOT_PRIVATE_ELEMENT = import.meta.env.DEV ? <Menu /> : <RedirectPage />;
 
 const FULLSCREEN_PRIVATE_PATHS = new Set(["/chon-may-duc", "/calling-system"]);
@@ -116,6 +118,7 @@ const privateRoutes = [
     path: "/calling-system",
     element: <CallingSystem />,
     title: "Calling System",
+    noLayout: true,
   },
   { path: "/thong-ke", element: <ThongKe />, title: "Thống kê" },
   {
@@ -196,21 +199,33 @@ const privateRoutes = [
 
 const publicRoutes = [
   { path: "/login", element: <Login /> },
-  { path: "/dieu-chuyen", element: <TransferHandy /> , title: "Điều chuyển vật tư"},
-  { path: "/ban-tem-vt", element: <BanTemVT /> , title: "Bắn tem vật tư"},
-  { path: "/input-kho", element: <InputKho /> , title: "Nhập kho"},
-  { path: "/scan", element: <Scan /> , title: "Quét mã"},
-  { path: "/export", element: <Export /> , title: "Xuất kho"},
-  { path: "/input", element: <Input /> , title: "Nhập liệu"},
+  {
+    path: "/dieu-chuyen",
+    element: <TransferHandy />,
+    title: "Điều chuyển vật tư",
+  },
+  { path: "/ton-kho", element: <TabVT /> },
+  { path: "/dieu-chuyen-new", element: <TransferNew />, noLayout: true },
+  {
+    path: "/ban-tem-vt",
+    element: <BanTemVT />,
+    title: "Bắn tem vật tư",
+    noLayout: true,
+  },
+  { path: "/ban-tem-vt-new", element: <BanTemVTNew />, noLayout: true },
+  { path: "/input-kho", element: <InputKho />, noLayout: true },
+  { path: "/scan", element: <Scan />, title: "Quét mã" },
+  { path: "/export", element: <Export />, title: "Xuất kho" },
+  { path: "/input", element: <Input />, title: "Nhập liệu" },
   { path: "/view", element: <View /> },
   { path: "/test", element: <TestCam /> },
   { path: "/upload-khsx", element: <UploadKHSX /> },
-  { path: "/view-khsx", element: <ViewKHSX /> },
+  { path: "/view-khsx", element: <ViewKHSX />, title: "Kế hoạch sản xuất" },
   { path: "/lich-su-revise", element: <LSRevise /> },
   { path: "/quan-ly-dao-tao", element: <BieuDo /> },
   { path: "/qldt", element: <GiaoDienChinh /> },
   { path: "/qldt/:maNv", element: <GiaoDienChinh /> },
-  { path: "/baocaosx", element: <BaoCaoSX /> },
+  { path: "/baocaosx", element: <BaoCaoSX />, title: "Báo cáo sản xuất" },
   { path: "/don-xin-nghi", element: <TabMain /> },
   { path: "/xuat-tp", element: <QLXuatTP /> },
   { path: "/ql-dung-may", element: <QLDungMay /> },
@@ -316,32 +331,40 @@ function App() {
           <Suspense fallback={<SuspenseLoader />}>
             <Routes>
               {/* Public */}
-              {publicRoutes.map((route, index) => (
-                <Route
-                  key={index}
-                  path={route.path}
-                  element={
-                    route.path === "/login" ? (
-                      <PublicOnlyRoute>
-                        {withRouteLayout(route)}
-                      </PublicOnlyRoute>
-                    ) : (
-                      withRouteLayout(route)
-                    )
-                  }
-                />
-              ))}
+              {publicRoutes.map((route, index) => {
+                const element = route.noLayout
+                  ? route.element // 👈 bỏ layout
+                  : withRouteLayout(route);
+
+                return (
+                  <Route
+                    key={index}
+                    path={route.path}
+                    element={
+                      route.path === "/login" ? (
+                        <PublicOnlyRoute>{element}</PublicOnlyRoute>
+                      ) : (
+                        element
+                      )
+                    }
+                  />
+                );
+              })}
 
               {/* Private */}
-              {privateRoutes.map((route, index) => (
-                <Route
-                  key={index}
-                  path={route.path}
-                  element={
-                    <PrivateRoute>{withRouteLayout(route)}</PrivateRoute>
-                  }
-                />
-              ))}
+              {privateRoutes.map((route, index) => {
+                const element = route.noLayout
+                  ? route.element // 👈 không bọc layout
+                  : withRouteLayout(route);
+
+                return (
+                  <Route
+                    key={index}
+                    path={route.path}
+                    element={<PrivateRoute>{element}</PrivateRoute>}
+                  />
+                );
+              })}
 
               {/* Default */}
               <Route path="*" element={<NotFoundPage />} />

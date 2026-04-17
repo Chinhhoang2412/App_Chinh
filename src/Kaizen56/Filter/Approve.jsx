@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import ChitietKz from "../Crud/ChitietKz";
 import { toast } from "react-toastify";
+import * as XLSX from "xlsx";
 
 const Approve = () => {
   const [data, setData] = useState([]);
@@ -120,12 +121,6 @@ const Approve = () => {
       "tp_duyet",
       "kaizen",
       "kz_duyet",
-      "pgd",
-      "pgd_duyet",
-      "gd",
-      "gd_duyet",
-      "ke_toan",
-      "ke_toan_duyet",
     ]);
 
     const response = await fetch(
@@ -165,6 +160,11 @@ const Approve = () => {
       item.phong_ban?.toLowerCase().includes(filterPhongBan.toLowerCase());
     return matchMaNv && matchBp && matchRank && matchPhongBan;
   });
+
+  const mapTrangThai = (status) => {
+    if (status === "Duyệt") return "Đã kiểm tra";
+    return status;
+  };
 
   return (
     <div>
@@ -297,7 +297,7 @@ const Approve = () => {
                 </td>
                 <td className="border border-black p-2">{item.loi_ich}</td>
                 <td className="border font-bold text-green-500 border-black p-2">
-                  {getDuyetStatus(item)}
+                  {mapTrangThai(getDuyetStatus(item))}
                 </td>
                 <td className="border border-black p-2">
                   <button

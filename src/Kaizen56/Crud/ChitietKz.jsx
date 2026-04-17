@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Zoom from "react-medium-image-zoom";
 import "react-medium-image-zoom/dist/styles.css";
 import { toast } from "react-toastify";
@@ -46,9 +46,14 @@ const ChitietKz = ({ name, onClose }) => {
 
   const isRS = user?.chuc_danh?.toUpperCase() === "PHÓ GIÁM ĐỐC";
 
-  const isKaizen =
-    user?.phong_ban?.toLowerCase() === "cải tiến" &&
-    user?.chuc_danh?.toLowerCase() === "trưởng phòng";
+  const isKaizen = useMemo(() => {
+    if (!user) return false;
+
+    return (
+      user.phong_ban?.toLowerCase().includes("cải tiến") &&
+      user.chuc_danh?.toLowerCase().includes("trưởng phòng")
+    );
+  }, [user]);
 
   const fetchData = async () => {
     const response = await fetch(
@@ -74,16 +79,24 @@ const ChitietKz = ({ name, onClose }) => {
   };
 
   const getFrappeDateTime = () => {
-  const now = new Date();
+    const now = new Date();
 
-  const pad = (n) => n.toString().padStart(2, "0");
+    const pad = (n) => n.toString().padStart(2, "0");
 
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
-    now.getDate()
-  )} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-};
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
+      now.getDate()
+    )} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(
+      now.getSeconds()
+    )}`;
+  };
 
-  const handleApproveBP = async (name, value, total, rank = "",reason = "") => {
+  const handleApproveBP = async (
+    name,
+    value,
+    total,
+    rank = "",
+    reason = ""
+  ) => {
     const chucVu = user?.chuc_danh?.toLowerCase();
     const phongBan = user?.phong_ban?.toLowerCase();
 
@@ -220,8 +233,8 @@ const ChitietKz = ({ name, onClose }) => {
   const handleApproveKZ = async (name, action) => {
     if (
       (action === "Duyệt" || action === "Trả lại") &&
-      (user.phong_ban?.toLowerCase() !== "cải tiến" ||
-        user.chuc_danh?.toLowerCase() !== "trưởng phòng")
+      (user.phong_ban?.toLowerCase().includes("cải tiến") !== true ||
+        user.chuc_danh?.toLowerCase().includes("trưởng phòng") !== true)
     ) {
       toast.error("Chỉ Trưởng phòng Kaizen được thực hiện");
       return;
@@ -250,7 +263,7 @@ const ChitietKz = ({ name, onClose }) => {
         tp_duyet: "Trả lại",
         rs_duyet: "",
         kz_duyet: "Trả lại",
-        check:"NG",
+        check: "NG",
         reason,
         kz_date: getNowVN(),
       };
@@ -309,10 +322,10 @@ const ChitietKz = ({ name, onClose }) => {
             </div>
 
             <div>
-              <strong>Vị trí:</strong> {data?.vi_tri}
+              <strong>BP được áp dụng:</strong> {data?.vi_tri}
             </div>
             <div>
-              <strong>Mã khuôn:</strong> {data?.ma_khuon}
+              <strong>Mã khuôn/Vị trí:</strong> {data?.ma_khuon}
             </div>
             <div>
               <strong>Mã NV:</strong> {data?.ma_nv}
