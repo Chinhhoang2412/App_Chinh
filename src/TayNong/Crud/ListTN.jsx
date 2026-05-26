@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 
@@ -110,97 +110,133 @@ const ListTN = () => {
   const formatDate = (d) => new Date(d).toLocaleString("vi-VN");
 
   return (
-    <div className="p-5">
-      <div className="flex justify-between items-center mb-4">
-        
-        <h2 className="text-xl font-bold">Danh sách khai báo</h2>
-        <button
-          onClick={exportExcel}
-          className="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded ml-2"
-        >
-          Xuất Excel
-        </button>
-        <button
-          onClick={() => navigate("/add-tn")}
-          className="bg-green-600 hover:bg-green-700 text-white p-2 rounded"
-        >
-          Khai báo
-        </button>
-      </div>
+    <div className="p-2 bg-gray-50 min-h-screen">
+      <div className="bg-white p-4 rounded-2xl shadow mb-5 flex justify-between gap-5 items-center">
+        <div className="flex gap-5 items-center">
+          <div>
+            <label className="text-sm text-gray-500">Từ ngày</label>
+            <input
+              type="date"
+              className="border p-2 rounded-lg ml-2 focus:ring-2 focus:ring-blue-400"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+            />
+          </div>
 
-      <div className="flex gap-3 mb-4">
-        <div>
-          <label>Từ ngày</label>
-          <input
-            type="date"
-            className="border p-2 ml-2"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-          />
+          <div>
+            <label className="text-sm text-gray-500">Đến ngày</label>
+            <input
+              type="date"
+              className="border p-2 rounded-lg ml-2 focus:ring-2 focus:ring-blue-400"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+            />
+          </div>
         </div>
+        <div className="flex gap-2">
+          <button
+            onClick={exportExcel}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl shadow"
+          >
+            Xuất Excel
+          </button>
 
-        <div>
-          <label>Đến ngày</label>
-          <input
-            type="date"
-            className="border p-2 ml-2"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-          />
+          <button
+            onClick={() => navigate("/add-tn")}
+            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl shadow"
+          >
+            + Khai báo
+          </button>
+
+          <Link
+            to="/dashboard-tn"
+            className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl shadow"
+          >
+            Thống kê
+          </Link>
         </div>
       </div>
 
       {/* TABLE */}
-      {loading ? (
-        <div>Đang tải...</div>
-      ) : (
-        <table className="w-full border border-gray-300">
-          <thead className="bg-gray-200">
-            <tr>
-              <th className="border p-2">Ngày</th>
-              <th className="border p-2">Máy</th>
-              <th className="border p-2">Mã hàng</th>
-              <th className="border p-2">Mã nhựa</th>
-              <th className="border p-2">Số lượng</th>
-              <th className="border p-2">Loại nhựa</th>
-              <th className="border p-2">Họ tên</th>
-              <th colSpan={2} className="border p-2">
-                Hành động
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {data.map((row) => (
-              <tr key={row.name}>
-                <td className="border p-2">{formatDate(row.ngay)}</td>
-                <td className="border p-2">{row.may}</td>
-                <td className="border p-2">{row.ma_hang}</td>
-                <td className="border p-2">{row.ma_nhua}</td>
-                <td className="border p-2">{row.so_luong}</td>
-                <td className="border p-2">{row.loai_nhua}</td>
-                <td className="border p-2">{row.ho_ten}</td>
-                <td className="border p-2">
-                  <button
-                    onClick={() => navigate(`/edit-tn/${row.name}`)}
-                    className="bg-blue-500 text-white px-3 py-1 rounded"
-                  >
-                    Sửa
-                  </button>
-                </td>
-                <td className="border p-2">
-                  <button
-                    onClick={() => handleDelete(row.name)}
-                    className="bg-red-600 text-white px-3 py-1 rounded"
-                  >
-                    Xoá
-                  </button>
-                </td>
+      <div className="bg-white rounded-2xl shadow overflow-hidden">
+        {loading ? (
+          <div className="p-5 text-center text-gray-500">
+            Đang tải dữ liệu...
+          </div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-gray-100 text-gray-700">
+              <tr>
+                <th className="p-3 text-left">Ngày</th>
+                <th className="p-3 text-left">Máy</th>
+                <th className="p-3 text-left">Mã hàng</th>
+                <th className="p-3 text-left">Mã nhựa</th>
+                <th className="p-3 text-center">Số lượng</th>
+                <th className="p-3 text-left">Loại</th>
+                <th className="p-3 text-left">Họ tên</th>
+                <th className="p-3 text-center">Hành động</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+            </thead>
+
+            <tbody>
+              {data.map((row, index) => (
+                <tr
+                  key={row.name}
+                  className={`border-t hover:bg-gray-50 transition ${
+                    index % 2 === 0 ? "bg-white" : "bg-gray-50"
+                  }`}
+                >
+                  <td className="p-3">{formatDate(row.ngay)}</td>
+                  <td className="p-3 font-medium">{row.may}</td>
+                  <td className="p-3">{row.ma_hang}</td>
+                  <td className="p-3">{row.ma_nhua}</td>
+
+                  {/* highlight số lượng */}
+                  <td className="p-3 text-center font-semibold text-blue-600">
+                    {row.so_luong}
+                  </td>
+
+                  {/* badge loại nhựa */}
+                  <td className="p-3">
+                    <span
+                      className={`px-2 py-1 rounded-lg text-xs font-medium ${
+                        row.loai_nhua === "Tẩy nòng phát sinh"
+                          ? "bg-blue-100 text-blue-600"
+                          : row.loai_nhua === "Tẩy nòng thử khuôn"
+                          ? "bg-yellow-100 text-yellow-600"
+                          : "bg-green-100 text-green-600"
+                      }`}
+                    >
+                      {row.loai_nhua}
+                    </span>
+                  </td>
+
+                  <td className="p-3">{row.ho_ten}</td>
+
+                  {/* action */}
+                  <td className="p-3 text-center">
+                    <div className="flex justify-center gap-2">
+                      <button
+                        onClick={() => navigate(`/edit-tn/${row.name}`)}
+                        className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-lg"
+                      >
+                        Sửa
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(row.name)}
+                        className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg"
+                      >
+                        Xoá
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 };

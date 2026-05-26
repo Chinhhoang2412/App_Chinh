@@ -253,6 +253,20 @@ const Menu = () => {
       to: "/ql-10-phut",
       tone: "blue",
     },
+    {
+      key: "ton-kho",
+      title: "Quản lý tồn kho",
+      icon: faClipboardCheck,
+      to: "/ton-kho",
+      tone: "blue",
+    },
+ {
+      key: "bhld", // Đã sửa key cho khỏi trùng với tồn kho
+      title: "Quản Lý Bảo Hộ Lao Động",
+      icon: faClipboardCheck,
+      to: "/ql-bhld", // Đã sửa route chuẩn
+      tone: "blue",
+    },
   ];
 
   const toneClasses = {

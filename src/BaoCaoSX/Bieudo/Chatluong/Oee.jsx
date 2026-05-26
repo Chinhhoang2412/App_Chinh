@@ -34,9 +34,9 @@ const getDaysFromWeekStr = (weekStr) => {
 
 // --- CẤU HÌNH CỘT THEO VỊ TRÍ ---
 const LOCATION_CONFIG = [
-  { name: "Tầng 1",   key: "oe5", color: "bg-blue-400",   label: "T1" },
-  { name: "Tầng 2",   key: "oe5", color: "bg-green-400",  label: "T2" },
-  { name: "EERO",     key: "oe5", color: "bg-yellow-400", label: "eero" },
+  { name: "Tầng 1",   key: "oe2", color: "bg-blue-400",   label: "T1" },
+  { name: "Tầng 2",   key: "oe3", color: "bg-green-400",  label: "T2" },
+  { name: "EERO",     key: "oe4", color: "bg-yellow-400", label: "eero" },
   { name: "Phòng In", key: "oe5", color: "bg-red-400",    label: "In" },
 ];
 
@@ -55,7 +55,7 @@ export function OeeModel({ isOpen, onClose }) {
       const days = getDaysFromWeekStr(selectedWeek);
       let globalMax = 0;
       try {
-        const requests = days.map(day => fetch(`https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.baocaosx.get_daily_aggregated_report?report_date=${day}`, { headers: { 'Authorization': `token ${API_TOKEN}` } }).then(res => res.json().then(data => ({ day, data }))));
+        const requests = days.map(day => fetch(`http://apps.htmp.vn:8000/api/method/ql_cong_viec_htmp.api.baocaosx.get_daily_aggregated_report?report_date=${day}`, { headers: { 'Authorization': `token ${API_TOKEN}` } }).then(res => res.json().then(data => ({ day, data }))));
         const results = await Promise.all(requests);
         const processedData = results.map(({ day, data }) => {
           const rawData = (data.message || data || []);

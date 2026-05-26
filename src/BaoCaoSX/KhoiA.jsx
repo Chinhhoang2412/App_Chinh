@@ -210,7 +210,6 @@ function BangNhapLieuChinh({ viTri,khoiAData, onKhoiAChange, resetKey, isReadOnl
             }, 0);
             return sum.toString(); // Trả về dạng chuỗi
         };
-        
 // Helper 3: Tính OEE/Bốc tay theo %
 const calculateOEE = (oe2, oe3, oe4) => {
     const percent1 = (parseFloat(oe2) || 0) / 100;
@@ -223,7 +222,6 @@ const calculateOEE = (oe2, oe3, oe4) => {
 
     return roundedResult === 0 ? "" : roundedResult.toString();
 };
-
         // Tạo 'changes' với giá trị người dùng nhập
         const changes = { [fieldName]: rawValue };
         // Tạo 'nextState' giả lập DỰA TRÊN STATE HIỆN TẠI

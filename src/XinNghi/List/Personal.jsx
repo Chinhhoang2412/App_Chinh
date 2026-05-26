@@ -94,126 +94,245 @@ const Personal = () => {
   };
 
   return (
-    <div className="p-4">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-3">
-        <h2 className="text-xl font-semibold">Đơn xin nghỉ</h2>
-        <button
-          onClick={() => setOpenAdd(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-        >
-          + Thêm mới
-        </button>
+    <div className="min-h-screen bg-gradient-to-b from-slate-100 to-slate-50 p-2">
+      <div className="mx-auto space-y-5">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-5 md:p-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+            {/* LEFT */}
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white flex items-center justify-center text-3xl shadow-lg">
+                📄
+              </div>
+
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold text-gray-800">
+                  Đơn xin nghỉ cá nhân
+                </h2>
+
+                <p className="text-gray-500 mt-1">
+                  Theo dõi và quản lý đơn nghỉ của bạn
+                </p>
+              </div>
+            </div>
+
+            {/* BUTTON */}
+            <button
+              onClick={() => setOpenAdd(true)}
+              className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-5 py-3 rounded-2xl shadow hover:shadow-lg hover:scale-[1.02] transition-all font-medium"
+            >
+              + Thêm mới
+            </button>
+          </div>
+        </div>
+
+        {/* STATUS */}
+        {loading && (
+          <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-2xl shadow-sm">
+            ⏳ Đang tải dữ liệu...
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl shadow-sm">
+            ❌ {error}
+          </div>
+        )}
+
+        {/* MODAL ADD */}
+        {openAdd && (
+          <Add
+            onClose={() => setOpenAdd(false)}
+            onSuccess={() => {
+              setOpenAdd(false);
+              fetchData();
+            }}
+          />
+        )}
+
+        {/* TABLE */}
+        {!loading && !error && (
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="overflow-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gradient-to-r from-slate-100 to-slate-50">
+                  <tr className="text-gray-700">
+                    <th className="px-3 py-4 text-center font-semibold">STT</th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Họ tên
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Mã NV
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Bộ phận
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Chức danh
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Chế độ
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Tổng nghỉ
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Từ ngày
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Trạng thái
+                    </th>
+
+                    <th
+                      className="px-3 py-4 text-center font-semibold"
+                      colSpan={3}
+                    >
+                      Thao tác
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {data.length > 0 ? (
+                    data.map((item, index) => (
+                      <tr
+                        key={item.name}
+                        className="border-t hover:bg-blue-50/40 transition-all"
+                      >
+                        {/* STT */}
+                        <td className="px-3 py-3 text-center text-gray-600">
+                          {index + 1}
+                        </td>
+
+                        {/* HO TEN */}
+                        <td className="px-3 py-3 font-medium text-gray-800">
+                          {item.ho_ten}
+                        </td>
+
+                        {/* MA NV */}
+                        <td className="px-3 py-3 text-center text-gray-600">
+                          {item.ma_nv}
+                        </td>
+
+                        {/* BO PHAN */}
+                        <td className="px-3 py-3">
+                          <span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-medium">
+                            {item.bo_phan}
+                          </span>
+                        </td>
+
+                        {/* CHUC DANH */}
+                        <td className="px-3 py-3 text-gray-700">
+                          {item.chuc_danh}
+                        </td>
+
+                        {/* CHE DO */}
+                        <td className="px-3 py-3 text-gray-700">
+                          {item.che_do}
+                        </td>
+
+                        {/* TONG NGHI */}
+                        <td className="px-3 py-3 text-center font-semibold text-blue-700">
+                          {item.tong_ngay_nghi}
+                        </td>
+
+                        {/* TG */}
+                        <td className="px-3 py-3 text-center text-gray-700">
+                          {item.tg_bd}
+                        </td>
+
+                        {/* TRANG THAI */}
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                              item.trang_thai === "Đã duyệt"
+                                ? "bg-green-100 text-green-700"
+                                : item.trang_thai === "Từ chối"
+                                ? "bg-red-100 text-red-700"
+                                : "bg-yellow-100 text-yellow-700"
+                            }`}
+                          >
+                            {item.trang_thai}
+                          </span>
+                        </td>
+
+                        {/* UPLOAD */}
+                        <td className="px-3 py-3 text-center">
+                          <button
+                            onClick={() => setOpenUpload(item)}
+                            className="bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-xl text-xs font-medium transition"
+                          >
+                            📤 Tải giấy tờ
+                          </button>
+                        </td>
+
+                        {/* VIEW */}
+                        <td className="px-3 py-3 text-center">
+                          <button
+                            onClick={() => setOpenView(item)}
+                            className="bg-green-50 hover:bg-green-100 text-green-700 px-3 py-1.5 rounded-xl text-xs font-medium transition"
+                          >
+                            👁️ Xem
+                          </button>
+                        </td>
+
+                        {/* DELETE */}
+                        <td className="px-3 py-3 text-center">
+                          <button
+                            onClick={() => handleDelete(item)}
+                            className="bg-red-50 hover:bg-red-100 text-red-700 px-3 py-1.5 rounded-xl text-xs font-medium transition"
+                          >
+                            🗑️ Xoá
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan="12"
+                        className="py-10 text-center text-gray-400"
+                      >
+                        <div className="flex flex-col items-center gap-2">
+                          <div className="text-5xl">📭</div>
+
+                          <p className="text-base font-medium">
+                            Không có dữ liệu
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* MODALS */}
+        {openUpload && (
+          <UploadGiayTo
+            don={openUpload}
+            onClose={() => setOpenUpload(null)}
+            onSuccess={() => {
+              setOpenUpload(null);
+              fetchData();
+            }}
+          />
+        )}
+
+        {openView && (
+          <ViewGT don={openView} onClose={() => setOpenView(null)} />
+        )}
       </div>
-
-      {loading && <p>Đang tải dữ liệu...</p>}
-      {error && <p className="text-red-500">{error}</p>}
-
-      {/* ✅ Gọi modal Add */}
-      {openAdd && (
-        <Add
-          onClose={() => setOpenAdd(false)}
-          onSuccess={() => {
-            setOpenAdd(false);
-            fetchData(); // reload lại list
-          }}
-        />
-      )}
-
-      {/* Table */}
-      {!loading && !error && (
-        <table className="w-full border border-gray-300 text-sm">
-          <thead className="bg-gray-100">
-            <tr>
-              <th className="border px-2 py-1">STT</th>
-              <th className="border px-2 py-1">Họ tên</th>
-              <th className="border px-2 py-1">Mã NV</th>
-              <th className="border px-2 py-1">Bộ phận</th>
-              <th className="border px-2 py-1">Chức danh</th>
-              <th className="border px-2 py-1">Chế độ</th>
-              <th className="border px-2 py-1">Tổng ngày nghỉ</th>
-              <th className="border px-2 py-1">Từ ngày</th>
-              <th className="border px-2 py-1">Trạng thái</th>
-              <th className="border px-2 py-1" colSpan={3}>
-                Giấy tờ
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.length > 0 ? (
-              data.map((item, index) => (
-                <tr key={item.name} className="hover:bg-gray-50">
-                  <td className="border px-2 py-1 text-center">{index + 1}</td>
-                  <td className="border px-2 py-1">{item.ho_ten}</td>
-                  <td className="border px-2 py-1 text-center">{item.ma_nv}</td>
-                  <td className="border px-2 py-1">{item.bo_phan}</td>
-                  <td className="border px-2 py-1">{item.chuc_danh}</td>
-                  <td className="border px-2 py-1">{item.che_do}</td>
-                  <td className="border px-2 py-1 text-center">
-                    {item.tong_ngay_nghi}
-                  </td>
-                  <td className="border px-2 py-1 text-center">{item.tg_bd}</td>
-                  <td
-                    className={`border px-2 py-1 text-center font-medium ${
-                      item.trang_thai === "Đã duyệt"
-                        ? "bg-green-100 text-green-700"
-                        : item.trang_thai === "Từ chối"
-                        ? "bg-red-100 text-red-700"
-                        : "bg-yellow-100 text-yellow-700"
-                    }`}
-                  >
-                    {item.trang_thai}
-                  </td>
-                  <td className="border px-2 py-1 text-center">
-                    <button
-                      onClick={() => setOpenUpload(item)} // truyền cả item (đơn nghỉ)
-                      className="text-blue-600 hover:underline"
-                    >
-                      Tải giấy tờ
-                    </button>
-                  </td>
-                  <td className="border px-2 py-1 text-center">
-                    <button
-                      onClick={() => setOpenView(item)}
-                      className="text-green-600 hover:underline"
-                    >
-                      Xem giấy tờ
-                    </button>
-                  </td>
-                  <td className="border px-2 py-1 text-center">
-                    <button
-                      onClick={() => handleDelete(item)}
-                      className="text-red-600 hover:underline"
-                    >
-                      Xoá
-                    </button>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan="12"
-                  className="border text-center py-3 text-gray-500"
-                >
-                  Không có dữ liệu
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      )}
-      {openUpload && (
-        <UploadGiayTo
-          don={openUpload}
-          onClose={() => setOpenUpload(null)}
-          onSuccess={() => {
-            setOpenUpload(null);
-            fetchData(); // refresh lại list
-          }}
-        />
-      )}
-      {openView && <ViewGT don={openView} onClose={() => setOpenView(null)} />}
     </div>
   );
 };

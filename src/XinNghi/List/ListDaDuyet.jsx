@@ -13,7 +13,10 @@ const ListDaDuyet = () => {
   const [toDate, setToDate] = useState("");
 
   const employee = JSON.parse(localStorage.getItem("employee") || "{}");
-  const phongBan = employee?.phong_ban || "";
+  const phongBan = (employee?.phong_ban || "")
+    .replace(/^(phòng|pb)\s*/i, "")
+    .trim()
+    .toUpperCase();
 
   useEffect(() => {
     const vnNow = new Date(
@@ -35,10 +38,10 @@ const ListDaDuyet = () => {
         ["phong_ban", "=", phongBan],
       ];
 
-      if (fromDate) filters.push(["tg_bd", ">=", `${fromDate} 00:00:00`]);
-      if (toDate) filters.push(["tg_kt", "<=", `${toDate} 23:59:59`]);
+      // if (fromDate) filters.push(["tg_bd", ">=", `${fromDate} 00:00:00`]);
+      // if (toDate) filters.push(["tg_kt", "<=", `${toDate} 23:59:59`]);
 
-      const url = `http://apps.htmp.vn:8000/api/resource/Don xin nghi/?limit=1000&fields=["name","ho_ten","ma_nv","bo_phan","chuc_danh","che_do","ly_do","ban_giao","tong_ngay_nghi","tg_bd","tg_kt","trang_thai"]&filters=${encodeURIComponent(
+      const url = `http://apps.htmp.vn:8000/api/resource/Don xin nghi/?limit=1000&fields=["name","ho_ten","ma_nv","bo_phan","chuc_danh","che_do","ly_do","ban_giao","tong_ngay_nghi","tg_bd","trang_thai"]&filters=${encodeURIComponent(
         JSON.stringify(filters)
       )}`;
 
@@ -81,119 +84,233 @@ const ListDaDuyet = () => {
   }, [selectedBoPhan, maNV, data]);
 
   return (
-    <div className="p-5">
-      <h2 className="text-lg font-semibold mb-3">
-        Danh sách đơn nghỉ đã duyệt ({phongBan})
-      </h2>
+    <div className="min-h-screen bg-gradient-to-b from-slate-100 to-slate-50 p-2">
+      <div className="max-w-[1800px] mx-auto space-y-5">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-3">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5">
+            {/* LEFT */}
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-r from-green-600 to-emerald-500 text-white flex items-center justify-center text-3xl shadow-lg">
+                📋
+              </div>
 
-      {/* 🔹 Bộ lọc */}
-      <div className="flex flex-wrap gap-3 mb-4 items-end">
-        <div className="w-64">
-          <label className="block text-sm font-medium mb-1">Bộ phận</label>
-          <Select
-            options={boPhanOptions}
-            value={selectedBoPhan}
-            onChange={setSelectedBoPhan}
-            placeholder="Chọn bộ phận..."
-            isClearable
-          />
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold text-gray-800">
+                  Danh sách đơn đã duyệt
+                </h2>
+
+                <p className="text-gray-500 mt-1">
+                  Theo dõi các đơn nghỉ đã được phê duyệt
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* FILTER */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 mt-6">
+            {/* BO PHAN */}
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Bộ phận
+              </label>
+
+              <Select
+                options={boPhanOptions}
+                value={selectedBoPhan}
+                onChange={setSelectedBoPhan}
+                placeholder="Chọn bộ phận..."
+                isClearable
+              />
+            </div>
+
+            {/* FROM */}
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Từ ngày
+              </label>
+
+              <input
+                type="date"
+                className="w-full border border-gray-300 px-3 py-2.5 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+              />
+            </div>
+
+            {/* TO */}
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Đến ngày
+              </label>
+
+              <input
+                type="date"
+                className="w-full border border-gray-300 px-3 py-2.5 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+              />
+            </div>
+
+            {/* MA NV */}
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Mã nhân viên
+              </label>
+
+              <input
+                type="text"
+                placeholder="Nhập mã NV..."
+                className="w-full border border-gray-300 px-3 py-2.5 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={maNV}
+                onChange={(e) => setMaNV(e.target.value)}
+              />
+            </div>
+
+            {/* BUTTON */}
+            <div className="flex items-end">
+              <button
+                onClick={fetchData}
+                className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-4 py-3 rounded-2xl shadow hover:shadow-lg hover:scale-[1.02] transition-all font-medium"
+              >
+                🔍 Lọc dữ liệu
+              </button>
+            </div>
+          </div>
+
         </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1">Từ ngày</label>
-          <input
-            type="date"
-            className="border px-2 py-1 rounded"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">Đến ngày</label>
-          <input
-            type="date"
-            className="border px-2 py-1 rounded"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-          />
-        </div>
+        {/* LOADING */}
+        {loading ? (
+          <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-2xl shadow-sm">
+            ⏳ Đang tải dữ liệu...
+          </div>
+        ) : (
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="overflow-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gradient-to-r from-slate-100 to-slate-50">
+                  <tr className="text-gray-700">
+                    <th className="px-3 py-4 text-left font-semibold">Mã NV</th>
 
-        <div>
-          <label className="block text-sm font-medium mb-1">Mã nhân viên</label>
-          <input
-            type="text"
-            placeholder="Nhập mã NV..."
-            className="border px-2 py-1 rounded w-40"
-            value={maNV}
-            onChange={(e) => setMaNV(e.target.value)}
-          />
-        </div>
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Họ tên
+                    </th>
 
-        <button
-          onClick={fetchData}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-        >
-          Lọc
-        </button>
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Bộ phận
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Chế độ
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">Lý do</th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Tổng nghỉ
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Từ ngày
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Đến ngày
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Trạng thái
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {filteredData.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={10}
+                        className="py-12 text-center text-gray-400"
+                      >
+                        <div className="flex flex-col items-center gap-2">
+                          <div className="text-5xl">📭</div>
+
+                          <p className="text-base font-medium">
+                            Không có đơn nào hiển thị
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredData.map((item) => (
+                      <tr
+                        key={item.name}
+                        className="border-t hover:bg-green-50/40 transition-all"
+                      >
+                        {/* MA NV */}
+                        <td className="px-3 py-3 text-gray-700">
+                          {item.ma_nv}
+                        </td>
+
+                        {/* HO TEN */}
+                        <td className="px-3 py-3 font-medium text-gray-800">
+                          {item.ho_ten}
+                        </td>
+
+                        {/* BO PHAN */}
+                        <td className="px-3 py-3">
+                          <span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-medium">
+                            {item.bo_phan}
+                          </span>
+                        </td>
+
+                        {/* CHE DO */}
+                        <td className="px-3 py-3 text-gray-700">
+                          {cheDoOptions.find((opt) => opt.value === item.che_do)
+                            ?.label || item.che_do}
+                        </td>
+
+                        {/* LY DO */}
+                        <td className="px-3 py-3 max-w-[250px]">
+                          <div className="line-clamp-2 text-gray-700">
+                            {item.ly_do}
+                          </div>
+                        </td>
+
+                        {/* TONG NGHI */}
+                        <td className="px-3 py-3 text-center font-semibold text-blue-700">
+                          {item.tong_ngay_nghi}
+                        </td>
+
+                        {/* TG BD */}
+                        <td className="px-3 py-3 text-center text-gray-700 whitespace-nowrap">
+                          {item.tg_bd
+                            ? new Date(item.tg_bd).toLocaleString("vi-VN")
+                            : ""}
+                        </td>
+
+                        {/* TG KT */}
+                        <td className="px-3 py-3 text-center text-gray-700 whitespace-nowrap">
+                          {item.tg_kt
+                            ? new Date(item.tg_kt).toLocaleString("vi-VN")
+                            : ""}
+                        </td>
+
+                        {/* STATUS */}
+                        <td className="px-3 py-3 text-center">
+                          <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">
+                            ✅ {item.trang_thai}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
-
-      {loading ? (
-        <p>Đang tải dữ liệu...</p>
-      ) : (
-        <table className="w-full border-collapse border text-sm">
-          <thead>
-            <tr className="bg-gray-200 text-left">
-              <th className="border p-2">Mã NV</th>
-              <th className="border p-2">Họ tên</th>
-              <th className="border p-2">Chức danh</th>
-              <th className="border p-2">Bộ phận</th>
-              <th className="border p-2">Chế độ</th>
-              <th className="border p-2">Lý do</th>
-              <th className="border p-2">Tổng ngày nghỉ</th>
-              <th className="border p-2">Từ ngày</th>
-              <th className="border p-2">Đến ngày</th>
-              <th className="border p-2">Trạng thái</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredData.length === 0 ? (
-              <tr>
-                <td colSpan={10} className="text-center text-gray-500 py-3">
-                  Không có đơn nào hiển thị
-                </td>
-              </tr>
-            ) : (
-              filteredData.map((item) => (
-                <tr key={item.name} className="hover:bg-gray-50">
-                  <td className="border p-2">{item.ma_nv}</td>
-                  <td className="border p-2">{item.ho_ten}</td>
-                  <td className="border p-2">{item.chuc_danh}</td>
-                  <td className="border p-2">{item.bo_phan}</td>
-                  <td className="border p-2">
-                    {cheDoOptions.find((opt) => opt.value === item.che_do)
-                      ?.label || item.che_do}
-                  </td>
-                  <td className="border p-2">{item.ly_do}</td>
-                  <td className="border p-2">{item.tong_ngay_nghi}</td>
-                  <td className="border p-2">
-                    {item.tg_bd
-                      ? new Date(item.tg_bd).toLocaleString("vi-VN")
-                      : ""}
-                  </td>
-                  <td className="border p-2">
-                    {item.tg_kt
-                      ? new Date(item.tg_kt).toLocaleString("vi-VN")
-                      : ""}
-                  </td>
-                  <td className="border p-2 font-medium text-green-600">
-                    {item.trang_thai}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      )}
     </div>
   );
 };

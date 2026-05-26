@@ -10,6 +10,7 @@ import TongHop from "./Filter/TongHop";
 import Check from "./Filter/Check";
 import CheckAll from "./Filter/CheckAll";
 import ListAllYear from "./Filter/ListAllYear";
+import CheckDuplicate from "./Filter/CheckDuplicate";
 
 const TabKz = () => {
   const [activeTab, setActiveTab] = useState("my");
@@ -199,6 +200,14 @@ const TabKz = () => {
             Bạn không có quyền truy cập tab này.
           </div>
         );
+      case "check-duplicate":
+        return canCheck ? (
+          <CheckDuplicate />
+        ) : (
+          <div className="text-red-500 font-semibold">
+            Bạn không có quyền truy cập tab này.
+          </div>
+        );
       case "chart":
         return <ChartParent />;
       case "year":
@@ -220,6 +229,7 @@ const TabKz = () => {
         {renderTabButton("rs", "Duyệt rank S", canAccessRankS || canAll)}
         {renderTabButton("check", "Kiểm tra (xác nhận 5%)", canCheck)}
         {renderTabButton("checkall", "Kiểm tra (all)", canCheck)}
+        {renderTabButton("check-duplicate", "Kiểm tra trùng lặp", canCheck)}
         {renderTabButton("all", "Tổng cải tiến (chờ duyệt)", canAll)}
         {renderTabButton("approve", "Tổng cải tiến (đã duyệt)", canAll)}
         {renderTabButton("tonghop", "Tổng cải tiến nhà máy")}

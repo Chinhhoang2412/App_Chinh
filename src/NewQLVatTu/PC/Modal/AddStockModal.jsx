@@ -67,8 +67,12 @@ const AddStockModal = ({ open, onClose, onSuccess }) => {
     try {
       const postData = {
         type: "in",
-        ma_vt: values.ma_vt?.trim(),
-        so_luong_chuyen: Number(values.so_luong_chuyen || 0),
+        items: [
+          {
+            ma_vt: values.ma_vt?.trim(),
+            so_luong: Number(values.so_luong_chuyen || 0),
+          },
+        ],
         khach_hang: "",
         ghi_chu: values.ghi_chu || "",
         so_phieu: values.so_phieu || "",

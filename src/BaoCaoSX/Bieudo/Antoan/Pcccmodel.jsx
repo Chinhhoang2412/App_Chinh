@@ -56,7 +56,7 @@ export default function PcccModel({ isOpen, onClose }) {
       
       try {
         const requests = days.map(day => 
-           fetch(`https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.baocaosx.get_daily_aggregated_report?report_date=${day}`, {
+           fetch(`http://apps.htmp.vn:8000/api/method/ql_cong_viec_htmp.api.baocaosx.get_daily_aggregated_report?report_date=${day}`, {
              headers: { 'Authorization': `token ${API_TOKEN}` }
            }).then(res => res.json().then(data => ({ day, data })))
         );

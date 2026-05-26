@@ -2,19 +2,29 @@ import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import Select from "react-select";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  dieuXeCard,
+  dieuXeInput,
+  dieuXePrimaryButton,
+  dieuXeReadOnlyInput,
+  dieuXeSecondaryButton,
+  dieuXeSelectStyles,
+  dieuXeShell,
+} from "../ui";
 
 const AddTrip = () => {
   const [form, setForm] = useState({
     ma_nv: "",
     ho_ten: "",
     phong_ban: "",
-    member: "",
+    member: [], 
     muc_dich: "",
     lo_trinh: "",
     tg_yeu_cau: "",
     tg_ve_dk: "",
     dung_cu: "",
   });
+
   const [nvOpt, setNvOpt] = useState([]);
   const navigate = useNavigate();
 
@@ -25,14 +35,16 @@ const AddTrip = () => {
   const fetchNv = async () => {
     try {
       const res = await fetch(
-        `http://apps.htmp.vn:8000/api/resource/HCNS - QL Nhan su?limit=5000&fields=["name","ho_va_ten","phong_ban","bo_phan"]`
+        `https://apps.htmp.vn:444/api/resource/HCNS - QL Nhan su?limit=5000&fields=["name","ho_va_ten","phong_ban"]`
       );
       const rs = await res.json();
 
       const options = rs.data.map((nv) => ({
         value: nv.name,
-        label: nv.name,
-        data: nv,
+        label: `${nv.name} - ${nv.ho_va_ten}`,
+        ma_nv: nv.name,
+        ho_ten: nv.ho_va_ten,
+        phong_ban: nv.phong_ban,
       }));
 
       setNvOpt(options);
@@ -41,12 +53,37 @@ const AddTrip = () => {
     }
   };
 
+  // 👇 chọn người tạo (single)
+  const handleOwnerChange = (selected) => {
+    if (!selected) return;
+
+    setForm((prev) => ({
+      ...prev,
+      ma_nv: selected.ma_nv,
+      ho_ten: selected.ho_ten,
+      phong_ban: selected.phong_ban,
+    }));
+  };
+
+  // 👇 chọn member (multi)
+  const handleMemberChange = (selectedOptions) => {
+    const members = (selectedOptions || []).map((opt) => ({
+      ma_nv: opt.ma_nv,
+      ho_ten: opt.ho_ten,
+    }));
+
+    setForm((prev) => ({
+      ...prev,
+      member: members,
+    }));
+  };
+
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value } = e.target;
 
     setForm((f) => ({
       ...f,
-      [name]: type === "checkbox" ? (checked ? 1 : 0) : value,
+      [name]: value,
     }));
   };
 
@@ -56,6 +93,7 @@ const AddTrip = () => {
       !form.ho_ten ||
       !form.phong_ban ||
       !form.muc_dich ||
+      !form.lo_trinh ||
       !form.tg_yeu_cau
     ) {
       toast.error("Vui lòng nhập đủ thông tin bắt buộc");
@@ -64,10 +102,13 @@ const AddTrip = () => {
 
     const payload = {
       ...form,
+      member: form.member, // 👈 child table
     };
 
+    console.log("Submitting payload", payload);
+
     try {
-      const res = await fetch("http://apps.htmp.vn:8000/api/resource/Dieu xe", {
+      const res = await fetch("https://apps.htmp.vn:444/api/resource/Dieu xe", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -79,17 +120,19 @@ const AddTrip = () => {
       if (!res.ok) throw new Error();
 
       toast.success("Đã gửi đăng ký điều xe");
+
       setForm({
         ma_nv: "",
         ho_ten: "",
         phong_ban: "",
+        member: [],
         muc_dich: "",
         lo_trinh: "",
         tg_yeu_cau: "",
         tg_ve_dk: "",
         dung_cu: "",
-        duyet_gap: 0,
       });
+
       navigate("/dieu-xe");
     } catch {
       toast.error("Lỗi khi gửi đăng ký");
@@ -97,129 +140,114 @@ const AddTrip = () => {
   };
 
   return (
-    <div className="mx-auto max-w-2xl p-6 bg-white rounded shadow">
-      <div className="justify-between flex items-center">
-        <div>
-        <Link to="/dieu-xe" className="border p-2 rounded-md bg-gray-300 ">
-          Quay lại
-        </Link>
-        </div>
-
-        <h2 className="text-xl font-bold mb-4">Đăng ký xe</h2>
-        <div>
-        <button
-          onClick={handleSubmit}
-          className="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700"
-        >
-          Lưu
-        </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 items-center gap-5">
-        <div>
-          <div>
-            Mã NV <span className="text-red-500">*</span>
+    <div className={dieuXeShell}>
+      <div className={`mx-auto max-w-5xl ${dieuXeCard} overflow-hidden`}>
+        <div className="bg-gradient-to-r from-sky-500 to-emerald-500 px-6 py-6 text-white">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-bold">Đăng ký điều xe</h2>
+            <div className="flex gap-2">
+              <Link to="/dieu-xe" className={dieuXeSecondaryButton}>
+                Quay lại
+              </Link>
+              <button onClick={handleSubmit} className={dieuXePrimaryButton}>
+                Lưu
+              </button>
+            </div>
           </div>
-          <Select
-            options={nvOpt}
-            placeholder="Chọn mã nhân viên"
-            value={nvOpt.find((o) => o.value === form.ma_nv) || null}
-            onChange={(selected) => {
-              const nv = selected.data;
-              setForm((prev) => ({
-                ...prev,
-                ma_nv: nv.name,
-                ho_ten: nv.ho_va_ten,
-                phong_ban: nv.phong_ban,
-              }));
-            }}
-            isClearable
-          />
         </div>
 
-        <div>
-          <div>Họ tên</div>
-          <input
-            value={form.ho_ten}
-            readOnly
-            className="w-full border p-2 rounded bg-gray-100"
-          />
-        </div>
+        <div className="grid gap-5 p-6 md:grid-cols-2">
+          {/* 👇 Người tạo */}
+          <div>
+            <div className="mb-2 font-semibold">
+              Người đăng ký <span className="text-red-500">*</span>
+            </div>
+            <Select
+              styles={dieuXeSelectStyles}
+              options={nvOpt}
+              placeholder="Chọn nhân viên"
+              value={nvOpt.find((o) => o.value === form.ma_nv) || null}
+              onChange={handleOwnerChange}
+              isClearable
+            />
+          </div>
 
-        <div>
-          <div>Phòng ban</div>
-          <input
-            value={form.phong_ban}
-            readOnly
-            className="w-full border p-2 rounded bg-gray-100"
-          />
-        </div>
+          <div>
+            <div className="mb-2 font-semibold">Họ tên</div>
+            <input value={form.ho_ten} readOnly className={dieuXeReadOnlyInput} />
+          </div>
 
-        <div>
-          <div>Thành viên:</div>
-          <input
-            name="member"
-            value={form.member}
-            onChange={handleChange}
-            placeholder="Người tham gia"
-            className="w-full border p-2 rounded"
-          />
-        </div>
+          <div>
+            <div className="mb-2 font-semibold">Phòng ban</div>
+            <input value={form.phong_ban} readOnly className={dieuXeReadOnlyInput} />
+          </div>
 
-        <div className="col-span-2">
-          <div>Mục đích:</div>
-          <input
-            name="muc_dich"
-            value={form.muc_dich}
-            onChange={handleChange}
-            placeholder="Mục đích đi"
-            className="w-full border p-2 rounded"
-          />
-        </div>
+          {/* 👇 Member */}
+          <div>
+            <div className="mb-2 font-semibold">Người đi công tác</div>
+            <Select
+              styles={dieuXeSelectStyles}
+              options={nvOpt}
+              isMulti
+              placeholder="Chọn người đi cùng"
+              value={nvOpt.filter((opt) =>
+                form.member.some((m) => m.ma_nv === opt.value)
+              )}
+              onChange={handleMemberChange}
+            />
+          </div>
 
-        <div>
-          <div>Lộ trình:</div>
-          <input
-            name="lo_trinh"
-            value={form.lo_trinh}
-            onChange={handleChange}
-            placeholder="Lộ trình"
-            className="w-full border p-2 rounded"
-          />
-        </div>
+          <div className="md:col-span-2">
+            <div className="mb-2 font-semibold">Mục đích</div>
+            <input
+              name="muc_dich"
+              value={form.muc_dich}
+              onChange={handleChange}
+              className={dieuXeInput}
+            />
+          </div>
 
-        <div>
-          <div>Dụng cụ mang theo:</div>
-          <input
-            name="dung_cu"
-            value={form.dung_cu}
-            onChange={handleChange}
-            placeholder="Dụng cụ"
-            className="w-full border p-2 rounded"
-          />
-        </div>
+          <div>
+            <div className="mb-2 font-semibold">Lộ trình</div>
+            <input
+              name="lo_trinh"
+              value={form.lo_trinh}
+              onChange={handleChange}
+              className={dieuXeInput}
+            />
+          </div>
 
-        <div>
-          <div>TG yêu cầu:</div>
-          <input
-            type="datetime-local"
-            name="tg_yeu_cau"
-            value={form.tg_yeu_cau}
-            onChange={handleChange}
-            className="w-full border p-2 rounded"
-          />
-        </div>
+          <div>
+            <div className="mb-2 font-semibold">Dụng cụ mang theo</div>
+            <input
+              name="dung_cu"
+              value={form.dung_cu}
+              onChange={handleChange}
+              className={dieuXeInput}
+            />
+          </div>
 
-        <div>
-          <div>TG về dự kiến:</div>
-          <input
-            type="datetime-local"
-            name="tg_ve_dk"
-            value={form.tg_ve_dk}
-            onChange={handleChange}
-            className="w-full border p-2 rounded"
-          />
+          <div>
+            <div className="mb-2 font-semibold">TG yêu cầu</div>
+            <input
+              type="datetime-local"
+              name="tg_yeu_cau"
+              value={form.tg_yeu_cau}
+              onChange={handleChange}
+              className={dieuXeInput}
+            />
+          </div>
+
+          <div>
+            <div className="mb-2 font-semibold">TG về dự kiến</div>
+            <input
+              type="datetime-local"
+              name="tg_ve_dk"
+              value={form.tg_ve_dk}
+              onChange={handleChange}
+              className={dieuXeInput}
+            />
+          </div>
         </div>
       </div>
     </div>

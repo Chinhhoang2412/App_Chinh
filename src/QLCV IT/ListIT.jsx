@@ -154,41 +154,9 @@ const ListIT = () => {
 
   return (
     <div className="flex flex-col h-screen">
-      {/* Header */}
-      <div className="bg-purple-600 flex items-center justify-between p-2">
-        <button className="text-white">
-          <Link to="/">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-          </Link>
-        </button>
-        <span className="text-white text-4xl font-bold">
-          BÁO CÁO CÔNG VIỆC HẰNG NGÀY
-        </span>
-        <Link
-          to="/add-it"
-          className="bg-blue-500 font-bold text-white text-1xl py-1 px-2 rounded-md "
-        >
-          <FontAwesomeIcon icon={faPlus} /> Thêm mới
-        </Link>
-      </div>
-
-      {/* Bộ lọc */}
-      <div className="p-4 flex justify-center gap-20 bg-gray-100">
+      <div className=" flex p-2 justify-between gap-10 bg-gray-100">
         <div className="flex flex-row items-center gap-1">
-          <label className="font-medium text-black mb-1">Start:</label>
+          <label className="font-medium text-black ">Start:</label>
           <input
             type="date"
             value={fromDate}
@@ -197,7 +165,7 @@ const ListIT = () => {
           />
         </div>
         <div className="flex flex-row items-center gap-1">
-          <label className="font-medium text-black mb-1">End:</label>
+          <label className="font-medium text-black ">End:</label>
           <input
             type="date"
             value={toDate}
@@ -205,16 +173,22 @@ const ListIT = () => {
             className="border border-gray-300 rounded-md p-2"
           />
         </div>
-        <div className="flex items-center justify-center">
+        <div className="flex items-center justify-center gap-2">
           <button
             onClick={handleFilter}
-            className="bg-blue-500 text-white font-medium p-4 rounded-md hover:bg-blue-600"
+            className="bg-blue-500 text-white font-medium p-2 rounded-md hover:bg-blue-600"
           >
             Lọc
           </button>
+          <Link
+            to="/add-it"
+            className="bg-blue-500 font-bold text-white p-2 rounded-md "
+          >
+            <FontAwesomeIcon icon={faPlus} /> Thêm mới
+          </Link>
         </div>
 
-        <div className="bg-yellow-100 border border-yellow-400 rounded-md px-4 py-2 text-gray-800">
+        <div className="bg-yellow-100 border border-yellow-400 rounded-md p-2 text-gray-800">
           <p className="font-semibold">
             ⏱ Tổng thời gian xử lý:{" "}
             <span className="text-blue-700">

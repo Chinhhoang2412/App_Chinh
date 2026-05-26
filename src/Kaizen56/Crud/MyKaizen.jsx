@@ -7,24 +7,14 @@ import { toast } from "react-toastify";
 
 const getVNDate = (y, m, d) => {
   const utc = Date.UTC(y, m, d);
-  return new Date(utc + 7 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
+  return new Date(utc + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 };
 
 const now = new Date();
 
-const firstDayOfMonth = getVNDate(
-  now.getFullYear(),
-  now.getMonth(),
-  1
-);
+const firstDayOfMonth = getVNDate(now.getFullYear(), now.getMonth(), 1);
 
-const lastDayOfMonth = getVNDate(
-  now.getFullYear(),
-  now.getMonth() + 1,
-  0
-);
+const lastDayOfMonth = getVNDate(now.getFullYear(), now.getMonth() + 1, 0);
 
 const MyKaizen = () => {
   const [data, setData] = useState([]);
@@ -271,14 +261,14 @@ const MyKaizen = () => {
                     Sửa
                   </button>
                 </td>
-                <td className="border border-black p-2">
+                {/* <td className="border border-black p-2">
                   <button
                     onClick={() => handleDelete(e.name, e.tp_duyet)}
                     className="text-red-600 hover:underline font-medium"
                   >
                     Xoá
                   </button>
-                </td>
+                </td> */}
               </tr>
             ))}
             {sortedData.length === 0 && (
@@ -297,7 +287,13 @@ const MyKaizen = () => {
       )}
 
       {selectedName && mode === "edit" && (
-        <EditKz name={selectedName} onClose={handleCloseEdit} />
+        <EditKz
+          name={selectedName}
+          onClose={() => {
+            setSelectedName(null);
+            fetchData();
+          }}
+        />
       )}
     </div>
   );

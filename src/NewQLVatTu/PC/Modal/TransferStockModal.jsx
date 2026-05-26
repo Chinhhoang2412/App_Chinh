@@ -61,7 +61,7 @@ const TransferStockModal = ({ open, onClose, onSuccess, selectedRow }) => {
     try {
       const toValue = values.to_vt?.trim();
       const fromValue = values.from_vt?.trim();
-      const isSanXuat = toValue === "Sản xuất";
+      const isSanXuat = toValue?.trim().toUpperCase() === "SAN XUAT";
 
       const postData = {
         type: isSanXuat ? "out" : "transfer",

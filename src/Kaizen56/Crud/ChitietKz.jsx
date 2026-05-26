@@ -19,7 +19,6 @@ const ChitietKz = ({ name, onClose }) => {
     const phongBan = user?.phong_ban?.toLowerCase();
 
     const allowAB = [
-      "nhân viên cấp cao",
       "giám sát",
       "giám sát cấp cao",
       "trưởng phòng",
@@ -30,12 +29,6 @@ const ChitietKz = ({ name, onClose }) => {
     const allowChucVu = ["trưởng phòng", "phó phòng", "trưởng phòng cấp cao"];
 
     if (["A", "B"].includes(rank?.toUpperCase())) {
-      if (
-        phongBan === "pc & logistics" &&
-        chucVu?.includes("nhân viên cấp cao")
-      )
-        return true;
-
       return allowAB.some((v) => chucVu?.includes(v));
     }
 
@@ -102,7 +95,6 @@ const ChitietKz = ({ name, onClose }) => {
 
     const notAllowRanks = ["C", "D", "E", "SD", "SE", "SA", "SB", "SC"];
     const allowAB = [
-      "nhân viên cấp cao",
       "giám sát",
       "giám sát cấp cao",
       "trưởng phòng",

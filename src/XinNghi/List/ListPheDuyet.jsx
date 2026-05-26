@@ -3,6 +3,7 @@ import Select from "react-select";
 import { toast } from "react-toastify";
 import { cheDoOptions } from "../CheDo";
 import { phongBanOptions } from "../CheDo";
+import View from "../Crud/View";
 
 const ListPheDuyet = () => {
   const [data, setData] = useState([]);
@@ -16,9 +17,13 @@ const ListPheDuyet = () => {
   const [loading, setLoading] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedTrangThai, setSelectedTrangThai] = useState(null);
+  const [viewName, setViewName] = useState(null);
 
   const employee = JSON.parse(localStorage.getItem("employee") || "{}");
-  const phongBan = employee?.phong_ban || "";
+  const phongBan = (employee?.phong_ban || "")
+    .replace(/^(phòng|pb)\s*/i, "")
+    .trim()
+    .toUpperCase();
   const chucDanh = (employee?.chuc_danh || "").toLowerCase();
 
   const FLOW = ["QL trực tiếp", "QL bộ phận", "QL phòng", "Đã duyệt"];
@@ -306,162 +311,337 @@ const ListPheDuyet = () => {
   };
 
   return (
-    <div className="p-5">
-      <h2 className="text-lg font-semibold mb-3">Danh sách đơn xin nghỉ</h2>
+    <div className="min-h-screen bg-gradient-to-b from-slate-100 to-slate-50 p-2">
+      <div className="mx-auto">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-4">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5">
+            {/* LEFT */}
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 text-white flex items-center justify-center text-3xl shadow-lg">
+                ✅
+              </div>
 
-      <div className="flex gap-3 mb-4 items-end">
-        <div className="w-56">
-          <label className="block text-sm font-medium mb-1">Phòng ban</label>
-          <Select
-            options={phongBanOptions.map((pb) => ({ value: pb, label: pb }))}
-            value={selectedPhongBan}
-            onChange={(value) => setSelectedPhongBan(value)}
-            placeholder="Chọn ..."
-            isClearable
-          />
-        </div>
-        <div className="w-64">
-          <label className="block text-sm font-medium mb-1">Bộ phận</label>
-          <Select
-            options={boPhanOptions}
-            value={selectedBoPhan}
-            onChange={setSelectedBoPhan}
-            placeholder="Chọn ..."
-            isClearable
-          />
-        </div>
-        <div className="w-48">
-          <label className="block text-sm font-medium mb-1">Trạng thái</label>
-          <Select
-            options={[
-              { value: "QL trực tiếp", label: "QL trực tiếp" },
-              { value: "QL bộ phận", label: "QL bộ phận" },
-              { value: "QL phòng", label: "QL phòng" },
-            ]}
-            value={selectedTrangThai}
-            onChange={setSelectedTrangThai}
-            placeholder="Chọn ..."
-            isClearable
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">Mã nhân viên</label>
-          <input
-            type="text"
-            placeholder="Nhập mã NV..."
-            className="border px-2 py-1 rounded w-40"
-            value={maNV}
-            onChange={(e) => setMaNV(e.target.value)}
-          />
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold text-gray-800">
+                  Danh sách phê duyệt
+                </h2>
+
+                <p className="text-gray-500 mt-1">
+                  Quản lý và duyệt đơn xin nghỉ nhân viên
+                </p>
+              </div>
+            </div>
+
+            {/* BUTTON */}
+          </div>
+
+          {/* FILTER */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 mt-6">
+            {/* PHONG BAN */}
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Phòng ban
+              </label>
+
+              <Select
+                options={phongBanOptions.map((pb) => ({
+                  value: pb,
+                  label: pb,
+                }))}
+                value={selectedPhongBan}
+                onChange={(value) => setSelectedPhongBan(value)}
+                placeholder="Chọn ..."
+                isClearable
+              />
+            </div>
+
+            {/* BO PHAN */}
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Bộ phận
+              </label>
+
+              <Select
+                options={boPhanOptions}
+                value={selectedBoPhan}
+                onChange={setSelectedBoPhan}
+                placeholder="Chọn ..."
+                isClearable
+              />
+            </div>
+
+            {/* TRANG THAI */}
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Trạng thái
+              </label>
+
+              <Select
+                options={[
+                  { value: "QL trực tiếp", label: "QL trực tiếp" },
+                  { value: "QL bộ phận", label: "QL bộ phận" },
+                  { value: "QL phòng", label: "QL phòng" },
+                ]}
+                value={selectedTrangThai}
+                onChange={setSelectedTrangThai}
+                placeholder="Chọn ..."
+                isClearable
+              />
+            </div>
+
+            {/* MA NV */}
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Mã nhân viên
+              </label>
+
+              <input
+                type="text"
+                placeholder="Nhập mã NV..."
+                className="w-full border border-gray-300 px-3 py-2.5 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={maNV}
+                onChange={(e) => setMaNV(e.target.value)}
+              />
+            </div>
+            <div className="flex items-end gap-3">
+              <button
+                onClick={handleApproveSelected}
+                disabled={selectedRows.length === 0}
+                className={`px-5 py-3 rounded-2xl text-white font-medium shadow transition-all
+              ${
+                selectedRows.length === 0
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-gradient-to-r from-green-600 to-emerald-500 hover:shadow-lg hover:scale-[1.02]"
+              }`}
+              >
+                ✅ Duyệt nhiều đơn ({selectedRows.length})
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* ✅ Nút duyệt hàng loạt */}
-        <button
-          onClick={handleApproveSelected}
-          disabled={selectedRows.length === 0}
-          className={`px-4 py-2 rounded text-white
-    ${
-      selectedRows.length === 0
-        ? "bg-gray-400 cursor-not-allowed"
-        : "bg-green-600 hover:bg-green-700"
-    }
-  `}
-        >
-          Duyệt nhiều đơn
-        </button>
-      </div>
-
-      {loading ? (
-        <p>Đang tải dữ liệu...</p>
-      ) : (
-        <table className="w-full border-collapse border text-sm">
-          <thead>
-            <tr className="bg-gray-200 text-left">
-              <th className="border p-2 text-center">
-                <input
-                  type="checkbox"
-                  checked={
-                    selectedRows.length === data.length && data.length > 0
-                  }
-                  onChange={toggleSelectAll}
-                />
-              </th>
-              <th className="border p-2">Mã NV</th>
-              <th className="border p-2">Họ tên</th>
-              <th className="border p-2">Chức danh</th>
-              <th className="border p-2">Bộ phận</th>
-              <th className="border p-2">Chế độ</th>
-              <th className="border p-2">Lý do</th>
-              <th className="border p-2">Tổng ngày nghỉ</th>
-              <th className="border p-2">Từ ngày</th>
-              <th className="border p-2">Trạng thái</th>
-              <th className="border p-2 text-center">QL trực tiếp</th>
-              <th className="border p-2 text-center">QL bộ phận</th>
-              <th className="border p-2 text-center">QL phòng</th>
-              <th className="border p-2 text-center">Từ chối</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredData.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="text-center text-gray-500 py-3">
-                  Không có đơn nào hiển thị
-                </td>
-              </tr>
-            ) : (
-              filteredData.map((item) => (
-                <tr key={item.name} className="hover:bg-gray-50">
-                  <td className="border p-2 text-center">
-                    <input
-                      type="checkbox"
-                      checked={selectedRows.includes(item.name)}
-                      onChange={() => toggleSelect(item.name)}
-                    />
-                  </td>
-                  <td className="border p-2">{item.ma_nv}</td>
-                  <td className="border p-2">{item.ho_ten}</td>
-                  <td className="border p-2">{item.chuc_danh}</td>
-                  <td className="border p-2">{item.bo_phan}</td>
-                  <td className="border p-2">
-                    {cheDoOptions.find((opt) => opt.value === item.che_do)
-                      ?.label || item.che_do}
-                  </td>
-                  <td className="border p-2">{item.ly_do}</td>
-                  <td className="border p-2">{item.tong_ngay_nghi}</td>
-
-                  <td className="border p-2">{item.tg_bd}</td>
-                  <td className="border p-2 font-medium">{item.trang_thai}</td>
-                  {["QL trực tiếp", "QL bộ phận", "QL phòng"].map((status) => (
-                    <td key={status} className="border p-2 text-center">
-                      <button
-                        onClick={() => handleApprove(item)}
-                        disabled={
-                          item.trang_thai !== status || !canApprove(item)
+        {/* LOADING */}
+        {loading ? (
+          <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-2xl shadow-sm">
+            ⏳ Đang tải dữ liệu...
+          </div>
+        ) : (
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="overflow-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gradient-to-r from-slate-100 to-slate-50">
+                  <tr className="text-gray-700">
+                    <th className="px-3 py-4 text-center">
+                      <input
+                        type="checkbox"
+                        checked={
+                          selectedRows.length === data.length && data.length > 0
                         }
-                        className={`px-3 py-1 rounded ${
-                          item.trang_thai === status && canApprove(item)
-                            ? "bg-blue-600 text-white hover:bg-blue-700"
-                            : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                        }`}
-                      >
-                        Duyệt
-                      </button>
-                    </td>
-                  ))}
-                  <td className="border p-2 text-center">
-                    <button
-                      onClick={() => handleReject(item)}
-                      className="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
-                    >
+                        onChange={toggleSelectAll}
+                      />
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">Mã NV</th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Họ tên
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Chức danh
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Bộ phận
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">
+                      Chế độ
+                    </th>
+
+                    <th className="px-3 py-4 text-left font-semibold">Lý do</th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Tổng nghỉ
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Từ ngày
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Trạng thái
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      QL trực tiếp
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      QL bộ phận
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
+                      QL phòng
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">
                       Từ chối
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      )}
+                    </th>
+
+                    <th className="px-3 py-4 text-center font-semibold">Xem</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {filteredData.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={15}
+                        className="py-12 text-center text-gray-400"
+                      >
+                        <div className="flex flex-col items-center gap-2">
+                          <div className="text-5xl">📭</div>
+
+                          <p className="text-base font-medium">
+                            Không có đơn nào hiển thị
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredData.map((item) => (
+                      <tr
+                        key={item.name}
+                        className="border-t hover:bg-blue-50/40 transition-all"
+                      >
+                        {/* CHECKBOX */}
+                        <td className="px-3 py-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={selectedRows.includes(item.name)}
+                            onChange={() => toggleSelect(item.name)}
+                          />
+                        </td>
+
+                        {/* MA NV */}
+                        <td className="px-3 py-3 text-gray-700">
+                          {item.ma_nv}
+                        </td>
+
+                        {/* HO TEN */}
+                        <td className="px-3 py-3 font-medium text-gray-800">
+                          {item.ho_ten}
+                        </td>
+
+                        {/* CHUC DANH */}
+                        <td className="px-3 py-3 text-gray-700">
+                          {item.chuc_danh}
+                        </td>
+
+                        {/* BO PHAN */}
+                        <td className="px-3 py-3">
+                          <span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-medium">
+                            {item.bo_phan}
+                          </span>
+                        </td>
+
+                        {/* CHE DO */}
+                        <td className="px-3 py-3 text-gray-700">
+                          {cheDoOptions.find((opt) => opt.value === item.che_do)
+                            ?.label || item.che_do}
+                        </td>
+
+                        {/* LY DO */}
+                        <td className="px-3 py-3 max-w-[250px]">
+                          <div className="line-clamp-2 text-gray-700">
+                            {item.ly_do}
+                          </div>
+                        </td>
+
+                        {/* TONG NGHI */}
+                        <td className="px-3 py-3 text-center font-semibold text-blue-700">
+                          {item.tong_ngay_nghi}
+                        </td>
+
+                        {/* TG */}
+                        <td className="px-3 py-3 text-center text-gray-700">
+                          {item.tg_bd}
+                        </td>
+
+                        {/* TRANG THAI */}
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-semibold
+                            ${
+                              item.trang_thai === "QL trực tiếp"
+                                ? "bg-yellow-100 text-yellow-700"
+                                : item.trang_thai === "QL bộ phận"
+                                ? "bg-blue-100 text-blue-700"
+                                : item.trang_thai === "QL phòng"
+                                ? "bg-indigo-100 text-indigo-700"
+                                : "bg-green-100 text-green-700"
+                            }`}
+                          >
+                            {item.trang_thai}
+                          </span>
+                        </td>
+
+                        {/* QL TRUC TIEP */}
+                        {["QL trực tiếp", "QL bộ phận", "QL phòng"].map(
+                          (status) => (
+                            <td key={status} className="px-3 py-3 text-center">
+                              <button
+                                onClick={() => handleApprove(item)}
+                                disabled={
+                                  item.trang_thai !== status ||
+                                  !canApprove(item)
+                                }
+                                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition
+                              ${
+                                item.trang_thai === status && canApprove(item)
+                                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                                  : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                              }`}
+                              >
+                                Duyệt
+                              </button>
+                            </td>
+                          )
+                        )}
+
+                        {/* TU CHOI */}
+                        <td className="px-3 py-3 text-center">
+                          <button
+                            onClick={() => handleReject(item)}
+                            className="bg-red-50 hover:bg-red-100 text-red-700 px-3 py-1.5 rounded-xl text-xs font-medium transition"
+                          >
+                            ❌ Từ chối
+                          </button>
+                        </td>
+
+                        {/* VIEW */}
+                        <td className="px-3 py-3 text-center">
+                          <button
+                            onClick={() => setViewName(item.name)}
+                            className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-xl text-xs font-medium transition"
+                          >
+                            👁️ Xem
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW */}
+        {viewName && <View name={viewName} onClose={() => setViewName(null)} />}
+      </div>
     </div>
   );
 };

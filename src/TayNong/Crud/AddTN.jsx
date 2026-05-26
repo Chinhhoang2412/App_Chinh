@@ -156,7 +156,11 @@ const AddTN = () => {
   };
 
   const searchMaHang = async (txt) => {
-    if (!txt || txt.length < 2) return;
+    if (!txt || txt.length < 2) {
+      setSuggest([]);
+      setShowSuggest(false);
+      return;
+    }
 
     const res = await fetch(
       `https://apps.htmp.vn:444/api/method/frappe.desk.search.search_link?doctype=${encodeURIComponent(
@@ -173,7 +177,6 @@ const AddTN = () => {
 
     const list = (data.message || []).map((i) => {
       const parsed = parseName(i.value);
-
       return {
         ma_hang: parsed.ma_hang,
         ma_nhua: parsed.ma_nhua,
@@ -186,193 +189,218 @@ const AddTN = () => {
   };
 
   const parseName = (name) => {
-  if (!name) return { ma_hang: "", ma_nhua: "" };
+    if (!name) return { ma_hang: "", ma_nhua: "" };
 
-  const idx = name.indexOf(":");
-  if (idx === -1) {
-    return { ma_hang: name, ma_nhua: "" };
-  }
+    const idx = name.indexOf(":");
+    if (idx === -1) {
+      return { ma_hang: name, ma_nhua: "" };
+    }
 
-  return {
-    ma_hang: name.substring(0, idx),
-    ma_nhua: name.substring(idx + 1),
+    return {
+      ma_hang: name.substring(0, idx),
+      ma_nhua: name.substring(idx + 1),
+    };
   };
-};
+
+  const inputClass =
+    "border rounded-lg p-2 w-full focus:ring-2 focus:ring-blue-400 outline-none";
 
   return (
-    <div className="p-2">
-      <div className="flex justify-between pb-2 items-center">
-        <div></div>
-        <h2 className="text-xl font-bold">Khai báo nhựa</h2>
-        <button
-          onClick={handleSubmit}
-          disabled={loading}
-          className="bg-green-600 text-white p-2 rounded"
-        >
-          {loading ? "Đang lưu..." : "Lưu"}
-        </button>
-      </div>
+    <div className="p-6 bg-gray-50 min-h-screen">
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow p-6">
+        {/* HEADER */}
+        <div className="flex justify-between items-center mb-6">
+          <div></div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label>Ngày</label>
-          <input
-            type="datetime-local"
-            name="ngay"
-            value={form.ngay}
-            onChange={handleChange}
-            className="border p-2 w-full"
-          />
-        </div>
+          <h2 className="text-2xl font-bold text-gray-800">🧾 Khai báo nhựa</h2>
 
-        <div className="relative">
-          <label>Máy</label>
-          <input
-            name="may"
-            value={form.may}
-            onChange={(e) => {
-              handleChange(e);
-              searchMay(e.target.value);
-            }}
-            className="border p-2 w-full"
-            autoComplete="off"
-          />
-
-          {showSuggestMay && suggestMay.length > 0 && (
-            <div className="absolute bg-white border w-full z-10 max-h-40 overflow-auto">
-              {suggestMay.map((item, index) => (
-                <div
-                  key={index}
-                  className="p-2 hover:bg-gray-200 cursor-pointer"
-                  onClick={() => {
-                    setForm({
-                      ...form,
-                      may: item.value,
-                    });
-                    setShowSuggestMay(false);
-                  }}
-                >
-                  {item.value}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="relative">
-          <label>Mã hàng</label>
-          <input
-            name="ma_hang"
-            value={form.ma_hang}
-            onChange={(e) => {
-              handleChange(e);
-              searchMaHang(e.target.value);
-            }}
-            className="border p-2 w-full"
-            autoComplete="off"
-          />
-
-          {/* dropdown */}
-          {showSuggest && suggest.length > 0 && (
-            <div className="absolute bg-white border w-full z-10 max-h-40 overflow-auto">
-              {suggest.map((item, index) => (
-                <div
-                  key={index}
-                  className="p-2 hover:bg-gray-200 cursor-pointer"
-                  onClick={() => {
-                    setForm({
-                      ...form,
-                      ma_hang: item.ma_hang,
-                      ma_nhua: item.ma_nhua,
-                    });
-                    setShowSuggest(false);
-                  }}
-                >
-                  {item.ma_hang} : {item.ma_nhua}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div>
-          <label>Mã nhựa</label>
-          <input
-            name="ma_nhua"
-            value={form.ma_nhua}
-            onChange={handleChange}
-            className="border p-2 w-full"
-          />
-        </div>
-
-        <div>
-          <label>Số lượng (Kg)</label>
-          <input
-            type="text"
-            name="so_luong"
-            value={form.so_luong}
-            onChange={handleChange}
-            className="border p-2 w-full"
-          />
-        </div>
-
-        <div>
-          <label>Loại nhựa</label>
-          <select
-            name="loai_nhua"
-            value={form.loai_nhua}
-            onChange={handleChange}
-            className="border p-2 w-full"
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-xl shadow"
           >
-            <option value="Tẩy nòng thay khuôn">Tẩy nòng thay khuôn</option>
-            <option value="Tẩy nòng thử khuôn">Tẩy nòng thử khuôn</option>
-            <option value="Tẩy nòng phát sinh">Tẩy nòng phát sinh</option>
-          </select>
+            {loading ? "Đang lưu..." : "Lưu"}
+          </button>
         </div>
 
-        <div className="relative">
-          <label>Mã NV</label>
-          <input
-            name="ma_nv"
-            value={form.ma_nv}
-            onChange={(e) => {
-              handleChange(e);
-              searchNV(e.target.value);
-            }}
-            className="border p-2 w-full"
-            autoComplete="off"
-          />
+        {/* FORM */}
+        <div className="grid grid-cols-2 gap-4">
+          {/* NGÀY */}
+          <div>
+            <label className="text-sm text-gray-500">Ngày</label>
+            <input
+              type="datetime-local"
+              name="ngay"
+              value={form.ngay}
+              onChange={handleChange}
+              className={inputClass}
+            />
+          </div>
 
-          {showSuggestNV && suggestNV.length > 0 && (
-            <div className="absolute bg-white border w-full z-10 max-h-40 overflow-auto">
-              {suggestNV.map((item, index) => (
-                <div
-                  key={index}
-                  className="p-2 hover:bg-gray-200 cursor-pointer"
-                  onClick={() => {
-                    setForm({
-                      ...form,
-                      ma_nv: item.name,
-                      ho_ten: item.ho_va_ten,
-                    });
-                    setShowSuggestNV(false);
-                  }}
-                >
-                  {item.name} - {item.ho_va_ten}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+          {/* MÁY */}
+          <div className="relative">
+            <label className="text-sm text-gray-500">Máy</label>
+            <input
+              name="may"
+              value={form.may}
+              onChange={(e) => {
+                handleChange(e);
+                searchMay(e.target.value);
+              }}
+              className={inputClass}
+              autoComplete="off"
+            />
 
-        <div>
-          <label>Họ tên</label>
-          <input
-            name="ho_ten"
-            value={form.ho_ten}
-            onChange={handleChange}
-            className="border p-2 w-full"
-          />
+            {showSuggestMay && suggestMay.length > 0 && (
+              <div className="absolute bg-white border rounded-lg shadow w-full z-10 max-h-48 overflow-auto">
+                {suggestMay.map((item, index) => (
+                  <div
+                    key={index}
+                    className="p-2 hover:bg-blue-50 cursor-pointer"
+                    onClick={() => {
+                      setForm({
+                        ...form,
+                        may: item.value,
+                      });
+                      setShowSuggestMay(false);
+                    }}
+                  >
+                    {item.value}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* MÃ HÀNG */}
+          <div className="relative">
+            <label className="text-sm text-gray-500">Mã hàng</label>
+            <input
+              name="ma_hang"
+              value={form.ma_hang}
+              onChange={(e) => {
+                handleChange(e);
+                searchMaHang(e.target.value);
+              }}
+              className={inputClass}
+              autoComplete="off"
+            />
+
+            {showSuggest && suggest.length > 0 && (
+              <div className="absolute bg-white border rounded-lg shadow w-full z-10 max-h-48 overflow-auto">
+                {suggest.map((item, index) => (
+                  <div
+                    key={index}
+                    className="p-2 hover:bg-blue-50 cursor-pointer"
+                    onClick={() => {
+                      setForm({
+                        ...form,
+                        ma_hang: item.ma_hang,
+                        ma_nhua: item.ma_nhua,
+                      });
+                      setShowSuggest(false);
+
+                      // auto focus số lượng
+                      setTimeout(() => {
+                        document
+                          .querySelector("input[name='so_luong']")
+                          ?.focus();
+                      }, 100);
+                    }}
+                  >
+                    <span className="font-medium">{item.ma_hang}</span>
+                    <span className="text-gray-500"> : {item.ma_nhua}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* MÃ NHỰA */}
+          <div>
+            <label className="text-sm text-gray-500">Mã nhựa</label>
+            <input
+              name="ma_nhua"
+              value={form.ma_nhua}
+              onChange={handleChange}
+              className={inputClass}
+            />
+          </div>
+
+          {/* SỐ LƯỢNG */}
+          <div>
+            <label className="text-sm text-gray-500">Số lượng (Kg)</label>
+            <input
+              type="number"
+              name="so_luong"
+              value={form.so_luong}
+              onChange={handleChange}
+              className={`${inputClass} font-semibold text-blue-600`}
+            />
+          </div>
+
+          {/* LOẠI NHỰA */}
+          <div>
+            <label className="text-sm text-gray-500">Loại nhựa</label>
+            <select
+              name="loai_nhua"
+              value={form.loai_nhua}
+              onChange={handleChange}
+              className={inputClass}
+            >
+              <option value="Tẩy nòng thay khuôn">Tẩy nòng thay khuôn</option>
+              <option value="Tẩy nòng thử khuôn">Tẩy nòng thử khuôn</option>
+              <option value="Tẩy nòng phát sinh">Tẩy nòng phát sinh</option>
+            </select>
+          </div>
+
+          {/* MÃ NV */}
+          <div className="relative">
+            <label className="text-sm text-gray-500">Mã NV</label>
+            <input
+              name="ma_nv"
+              value={form.ma_nv}
+              onChange={(e) => {
+                handleChange(e);
+                searchNV(e.target.value);
+              }}
+              className={inputClass}
+              autoComplete="off"
+            />
+
+            {showSuggestNV && suggestNV.length > 0 && (
+              <div className="absolute bg-white border rounded-lg shadow w-full z-10 max-h-48 overflow-auto">
+                {suggestNV.map((item, index) => (
+                  <div
+                    key={index}
+                    className="p-2 hover:bg-blue-50 cursor-pointer"
+                    onClick={() => {
+                      setForm({
+                        ...form,
+                        ma_nv: item.name,
+                        ho_ten: item.ho_va_ten,
+                      });
+                      setShowSuggestNV(false);
+                    }}
+                  >
+                    <span className="font-medium">{item.name}</span>
+                    <span className="text-gray-500"> - {item.ho_va_ten}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* HỌ TÊN */}
+          <div>
+            <label className="text-sm text-gray-500">Họ tên</label>
+            <input
+              name="ho_ten"
+              value={form.ho_ten}
+              onChange={handleChange}
+              className={inputClass}
+            />
+          </div>
         </div>
       </div>
     </div>

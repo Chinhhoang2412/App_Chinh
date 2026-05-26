@@ -11,6 +11,7 @@ const TongHop = () => {
   const [maNvFilter, setMaNvFilter] = useState("");
   const [phongBanFilter, setPhongBanFilter] = useState("");
   const [rankFilter, setRankFilter] = useState("");
+  const [chuDeFilter, setChuDeFilter] = useState("");
 
   useEffect(() => {
     const now = new Date();
@@ -145,7 +146,10 @@ const TongHop = () => {
     const matchRank =
       rankFilter.trim() === "" ||
       item.rank?.toLowerCase().includes(rankFilter.toLowerCase());
-    return matchMaNv && matchBoPhan && matchPhongBan && matchRank;
+    const matchChuDe =
+      chuDeFilter.trim() === "" ||
+      item.chu_de?.toLowerCase().includes(chuDeFilter.toLowerCase());
+    return matchMaNv && matchBoPhan && matchPhongBan && matchRank && matchChuDe;
   });
 
   return (
@@ -191,6 +195,13 @@ const TongHop = () => {
           placeholder="Rank"
           value={rankFilter}
           onChange={(e) => setRankFilter(e.target.value)}
+          className="border px-2 py-1 rounded"
+        />
+        <input
+          type="text"
+          placeholder="Chủ đề"
+          value={chuDeFilter}
+          onChange={(e) => setChuDeFilter(e.target.value)}
           className="border px-2 py-1 rounded"
         />
         <button

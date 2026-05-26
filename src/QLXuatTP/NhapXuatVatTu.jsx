@@ -58,13 +58,31 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
     }
   }));
 
-  // --- LOGIC QUAN TRỌNG: FORMAT VÀ LÀM TRÒN NGÀY ---
+  // --- LOGIC CHUẨN HÓA NGÀY THÁNG (FIX LỖI 1292 MYSQL) ---
   const formatExcelDate = (cellValue) => {
     if (!cellValue) return "";
+
+    // Ép về chuỗi và cắt bỏ khoảng trắng thừa (Tránh lỗi do gõ dư space)
+    const textVal = String(cellValue).trim();
+
+    // TRƯỜNG HỢP 1: Dạng Text có dấu "/" (Excel lừa là ngày nhưng thực chất là chuỗi "30/03/2026")
+    if (textVal.includes('/')) {
+      const parts = textVal.split('/');
+      if (parts.length >= 3) {
+        const day = parts[0].trim().padStart(2, '0');
+        const month = parts[1].trim().padStart(2, '0');
+        const year = parts[2].trim().substring(0, 4); // Lấy 4 số đầu của năm
+        
+        if (year.length === 4 && !isNaN(year)) {
+             return `${year}-${month}-${day}`; 
+        }
+      }
+    }
+
+    // TRƯỜNG HỢP 2: Dạng Date chuẩn của Excel (Thư viện tự convert ra Object Date)
     let d = new Date(cellValue);
-    
     if (!isNaN(d.getTime())) {
-      // Nếu giờ >= 22h (ví dụ 23:59:56), cộng thêm 3 tiếng để ép sang ngày hôm sau
+      // Xử lý múi giờ: Nếu giờ >= 22h, cộng thêm để tránh bị lùi ngày khi lưu
       if (d.getHours() >= 22) {
         d.setHours(d.getHours() + 3); 
       }
@@ -74,16 +92,19 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
       const day = String(d.getDate()).padStart(2, '0');
       return `${year}-${month}-${day}`;
     }
-    return String(cellValue);
+
+    return textVal; // Trả về nguyên bản nếu không xử lý được
   };
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
+    
     reader.onload = async (evt) => {
       try {
         const bstr = evt.target.result;
+        // cellDates: true giúp thư viện tự nhận diện các ô kiểu Date trong Excel
         const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const rawData = XLSX.utils.sheet_to_json(ws, { header: "A" });
@@ -91,10 +112,8 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
         const initialRows = rawData.slice(3).filter(row => row.Q);
         
         const finalData = initialRows.map(row => ({
-            excel_ngay_goc: row.D,
-            excel_ngay_hd_goc: row.AA,
             so: String(row.C || ""),
-            ngay: formatExcelDate(row.D), 
+            ngay: formatExcelDate(row.D),         // Chuẩn hóa cột D
             no: String(row.E || ""),
             co: String(row.F || ""),
             ma_lh: String(row.I || ""),
@@ -109,15 +128,14 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
             don_gia: parseFloat(row.W) || 0,
             thanh_tien: parseFloat(row.X) || 0,
             so_hd: String(row.Z || ""),
-            ngay_hd: formatExcelDate(row.AA), 
+            ngay_hd: formatExcelDate(row.AA),    // Chuẩn hóa cột AA
             ncc: String(row.AB || "")
         }));
 
-        if (window.confirm(`Xác nhận Import ${finalData.length} dòng? (F12 xem log chi tiết)`)) {
+        if (window.confirm(`Xác nhận Import ${finalData.length} dòng?`)) {
           setLoading(true);
           let successCount = 0;
-
-          console.log("%c--- BẮT ĐẦU IMPORT VỚI LOGIC LÀM TRÒN GIỜ ---", "color: #10b981; font-weight: bold;");
+          console.log("%c--- BẮT ĐẦU IMPORT ---", "color: #10b981; font-weight: bold;");
 
           for (const [index, item] of finalData.entries()) {
             const res = await fetch(API_URL, { 
@@ -128,29 +146,35 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
 
             if (res.ok) {
               successCount++;
-              console.log(
-                `%c[Dòng ${index + 1}] %cThành công %c| Mã KT: ${item.ma_kt} | %cExcel Gốc: ${item.excel_ngay_hd_goc} %c=> %cDoctype: ${item.ngay_hd}`,
-                "color: gray;", "color: #059669; font-weight: bold;", "color: black;", "color: #f59e0b;", "color: black;", "color: #2563eb; font-weight: bold;"
-              );
+              console.log(`[Dòng ${index + 1}] Thành công: ${item.ma_kt} | Ngày: ${item.ngay_hd}`);
+            } else {
+              const errTxt = await res.text();
+              console.error(`Lỗi dòng ${index + 1}:`, errTxt);
             }
           }
-          alert(`Đã import thành công ${successCount} dòng.`);
+          alert(`Đã import thành công ${successCount}/${finalData.length} dòng.`);
           fetchData();
         }
-      } catch (err) { alert("Lỗi xử lý file!"); }
-      finally { setLoading(false); fileInputRef.current.value = ""; }
+      } catch (err) { 
+        alert("Lỗi xử lý file Excel!"); 
+      }
+      finally { 
+        setLoading(false); 
+        fileInputRef.current.value = ""; 
+      }
     };
     reader.readAsBinaryString(file);
   };
 
   const handleEdit = (item) => { setFormData({ ...item }); setIsModalOpen(true); };
+  
   const handleDelete = async (e, name) => {
     e.stopPropagation();
     if (!window.confirm("Xóa dòng này?")) return;
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/${name}`, { method: 'DELETE', headers: { 'Authorization': TOKEN } });
-      if (response.ok) { alert("Đã xóa!"); fetchData(); }
+      await fetch(`${API_URL}/${name}`, { method: 'DELETE', headers: { 'Authorization': TOKEN } });
+      fetchData();
     } catch (err) { alert("Lỗi!"); }
     finally { setLoading(false); }
   };
@@ -165,7 +189,7 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
         headers: { 'Content-Type': 'application/json', 'Authorization': TOKEN },
         body: JSON.stringify(formData)
       });
-      if (response.ok) { alert("Thành công!"); setIsModalOpen(false); fetchData(); }
+      if (response.ok) { setIsModalOpen(false); fetchData(); }
     } catch (err) { alert("Lỗi!"); }
     finally { setLoading(false); }
   };
@@ -173,8 +197,7 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
   const filteredData = useMemo(() => {
     return dataList.filter(item =>
       (item.ma_kt || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.ten_hang || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.so_hd || "").toLowerCase().includes(searchTerm.toLowerCase())
+      (item.ten_hang || "").toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [dataList, searchTerm]);
 
@@ -187,25 +210,23 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
 
   return (
     <div className="bg-white rounded-lg shadow-2xl border-2 border-slate-400 flex flex-col h-[85vh] relative text-slate-900 font-sans">
-      {/* Header */}
-      <div className="bg-slate-800 px-6 py-4 border-b-4 border-emerald-500 flex flex-col md:flex-row justify-between items-center gap-4">
-        <h2 className="text-white font-black uppercase text-sm">NHẬP XUẤT VẬT TƯ</h2>
-        <div className="flex items-center gap-3">
+      <div className="bg-slate-800 px-6 py-4 border-b-4 border-emerald-500 flex justify-between items-center">
+        <h2 className="text-white font-black uppercase text-sm">Quản lý Nhập Xuất Vật Tư</h2>
+        <div className="flex gap-3">
           <input 
             type="text" placeholder="Tìm kiếm..."
             className="px-4 py-1.5 rounded border-2 border-slate-500 bg-slate-100 text-xs w-64 outline-none"
             value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
           />
-          <button onClick={fetchData} className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-1.5 px-4 rounded text-xs">LÀM MỚI</button>
+          <button onClick={fetchData} className="bg-emerald-500 text-white font-bold py-1.5 px-4 rounded text-xs">Làm mới</button>
         </div>
       </div>
 
       <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".xlsx, .xls" className="hidden" />
 
-      {/* Table */}
       <div className="overflow-auto flex-grow relative border-t border-slate-300">
         <table className="w-[2800px] border-collapse table-fixed">
-          <thead className="sticky top-0 z-10 shadow-sm bg-slate-200">
+          <thead className="sticky top-0 z-10 bg-slate-200">
             <tr className="text-slate-800 text-[10px] font-black uppercase border-b-2 border-slate-400">
               {columnHeaders.map((col, i) => (
                 <th key={i} className={`p-2 border-r border-slate-400 ${col.width} text-center`}>{col.label}</th>
@@ -234,7 +255,7 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
                 <td className="p-2 border-r text-center italic">{item.ngay_hd}</td>
                 <td className="p-2 border-r truncate">{item.ncc}</td>
                 <td className="p-2 text-center" onClick={(e) => e.stopPropagation()}>
-                  <button onClick={(e) => handleDelete(e, item.name)} className="bg-red-100 text-red-600 hover:bg-red-600 hover:text-white px-2 py-1 rounded text-[10px] font-black">XÓA</button>
+                  <button onClick={(e) => handleDelete(e, item.name)} className="bg-red-100 text-red-600 px-2 py-1 rounded text-[10px] font-black">Xóa</button>
                 </td>
               </tr>
             ))}
@@ -242,23 +263,20 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
         </table>
       </div>
 
-      {/* Pagination */}
       <div className="bg-slate-100 px-6 py-2 border-t-2 border-slate-300 flex justify-between items-center text-[11px] font-bold">
-        <div>Hiển thị {currentTableData.length} / {filteredData.length}</div>
-        <div className="flex gap-4">
-          <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)} className="px-3 py-1 border rounded bg-white disabled:opacity-50">TRƯỚC</button>
-          <span className="text-emerald-700">Trang {currentPage} / {totalPages}</span>
-          <button disabled={currentPage >= totalPages} onClick={() => setCurrentPage(p => p + 1)} className="px-3 py-1 border rounded bg-white disabled:opacity-50">SAU</button>
+        <div>Trang {currentPage} / {totalPages}</div>
+        <div className="flex gap-2">
+          <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)} className="px-3 py-1 border rounded bg-white">Trước</button>
+          <button disabled={currentPage >= totalPages} onClick={() => setCurrentPage(p => p + 1)} className="px-3 py-1 border rounded bg-white">Sau</button>
         </div>
       </div>
 
-      {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col border-t-8 border-emerald-600">
             <div className="p-4 border-b flex justify-between items-center bg-slate-50">
               <h3 className="font-black text-slate-800 uppercase text-sm">Thông tin vật tư</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">✕</button>
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 font-bold text-xl">✕</button>
             </div>
             <form onSubmit={handleSaveManual} className="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-4 gap-4">
               <Field label="Số (C)" value={formData.so} onChange={v => setFormData({...formData, so: v})} />
@@ -267,8 +285,8 @@ const NhapXuatVatTu = forwardRef((props, ref) => {
               <Field label="Tên hàng (S)" value={formData.ten_hang} onChange={v => setFormData({...formData, ten_hang: v})} />
               <Field label="Ngày hóa đơn (AA)" type="date" value={formData.ngay_hd} onChange={v => setFormData({...formData, ngay_hd: v})} />
               <div className="md:col-span-4 flex justify-end gap-3 mt-6 border-t pt-4">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-6 py-2 bg-slate-100 text-slate-600 font-bold rounded-lg uppercase text-xs">Hủy</button>
-                <button type="submit" className="px-10 py-2 bg-emerald-600 text-white font-black rounded-lg shadow-lg uppercase text-xs">Lưu dữ liệu</button>
+                <button type="button" onClick={() => setIsModalOpen(false)} className="px-6 py-2 bg-slate-100 rounded-lg">Hủy</button>
+                <button type="submit" className="px-10 py-2 bg-emerald-600 text-white font-black rounded-lg uppercase">Lưu dữ liệu</button>
               </div>
             </form>
           </div>
@@ -283,7 +301,7 @@ const Field = ({ label, type = "text", value, onChange, required = false }) => (
     <label className="text-[10px] font-bold text-slate-500 uppercase">{label} {required && "*"}</label>
     <input 
       type={type} required={required}
-      className="border-2 border-slate-200 rounded p-2 text-xs focus:border-emerald-500 outline-none bg-white"
+      className="border-2 border-slate-200 rounded p-2 text-xs outline-none bg-white"
       value={value || ''} onChange={e => onChange(e.target.value)}
     />
   </div>

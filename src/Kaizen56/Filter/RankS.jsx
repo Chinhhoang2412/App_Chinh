@@ -71,6 +71,14 @@ const RankS = () => {
   }, [fromDate, toDate]);
 
   const handleApprove = async (name, value, reason = "") => {
+    if (
+      value === "Duyệt" &&
+      (!user?.chuc_danh || user.chuc_danh.toUpperCase() !== "PHÓ GIÁM ĐỐC")
+    ) {
+      toast.error("Chỉ Phó Giám Đốc mới được duyệt!");
+      return;
+    }
+
     const bodyData = {
       rs: user.ho_va_ten,
     };
@@ -87,6 +95,7 @@ const RankS = () => {
       bodyData["rs_duyet"] = "";
       bodyData["tp_duyet"] = "Trả lại";
     }
+
     const postData = await fetch(
       `https://apps.htmp.vn:444/api/resource/Kaizen/${name}`,
       {
@@ -98,9 +107,41 @@ const RankS = () => {
         body: JSON.stringify(bodyData),
       }
     );
+    
     if (postData.ok) {
-      toast.success(`Phê duyệt thành công !`);
+      if (value === "Duyệt") {
+        toast.success("Phê duyệt thành công!");
+      } else if (value === "Trả lại") {
+        toast.success("Trả lại thành công!");
+      }
       await fetchData();
+    }
+  };
+
+  const getTienThuong = (rank) => {
+    switch (rank?.toUpperCase()) {
+      case "A":
+        return 20000;
+      case "B":
+        return 40000;
+      case "C":
+        return 80000;
+      case "D":
+        return 150000;
+      case "E":
+        return 300000;
+      case "SA":
+        return 500000;
+      case "SB":
+        return 1000000;
+      case "SC":
+        return 1500000;
+      case "SD":
+        return 2000000;
+      case "SE":
+        return 2000000;
+      default:
+        return 0;
     }
   };
 
@@ -162,7 +203,7 @@ const RankS = () => {
             Object.entries(checkedItems).forEach(([name, isChecked]) => {
               if (isChecked) {
                 const item = data.find((i) => i.name === name); // ✅ Tìm item
-                if (item) handleApprove(name, "Duyệt", item.total); // ✅ Truyền đúng total
+                if (item) handleApprove(name, "Duyệt");
               }
             });
           }}
@@ -189,7 +230,7 @@ const RankS = () => {
 
             for (let [name, isChecked] of selected) {
               const item = data.find((i) => i.name === name);
-              await handleApprove(name, "Trả lại", item?.total, reason);
+              await handleApprove(name, "Trả lại", reason);
             }
           }}
           className={`px-4 py-2 rounded ml-2 ${
@@ -233,6 +274,7 @@ const RankS = () => {
               "Chủ đề",
               "Total",
               "Rank",
+              "Tiền thưởng",
               "Phân loại",
             ].map((label) => (
               <th key={label} className="border p-2 border-black">
@@ -264,6 +306,9 @@ const RankS = () => {
                 <td className="border p-2 border-black">{item.chu_de}</td>
                 <td className="border p-2 border-black">{item.total}</td>
                 <td className="border p-2 border-black">{item.rank}</td>
+                <td className="border p-2 border-black">
+                  {getTienThuong(item.rank).toLocaleString("vi-VN")}
+                </td>
                 <td className="border p-2 border-black">{item.hieu_qua}</td>
                 <td className="border p-2 border-black">{item.reason}</td>
                 <td className="border p-2 border-black text-center">
@@ -290,7 +335,13 @@ const RankS = () => {
       </table>
 
       {selectedName && (
-        <ChitietKz name={selectedName} onClose={() => setSelectedName(null)} />
+        <ChitietKz
+          name={selectedName}
+          onClose={() => {
+            setSelectedName(null);
+            fetchData();
+          }}
+        />
       )}
     </div>
   );

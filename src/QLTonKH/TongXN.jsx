@@ -164,10 +164,10 @@ const TongXN = ({ fromDate, toDate, setParentData }) => {
                 <td className="border px-2 py-1">{item.mavattu}</td>
                 <td className="border px-2 py-1">{item.tenvattu}</td>
                 <td className="border px-2 py-1 text-right">
-                  {item.tong_nhap}
+                  {item.tong_xuat}
                 </td>
                 <td className="border px-2 py-1 text-right">
-                  {item.tong_xuat}
+                  {item.tong_nhap}
                 </td>
               </tr>
             ))

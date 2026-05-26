@@ -6,12 +6,18 @@ const DieuChinh = ({ fromDate, toDate }) => {
   const [data, setData] = useState([]);
   const [maVT, setMaVT] = useState("");
   const [filterMaVT, setFilterMaVT] = useState("");
+  const [filterKH, setFilterKH] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
 
   const filteredData = data
     .filter((item) =>
       filterMaVT
         ? item.mavattu?.toLowerCase().includes(filterMaVT.toLowerCase())
+        : true
+    )
+    .filter((item) =>
+      filterKH
+        ? item.tenkhachhang?.toLowerCase().includes(filterKH.toLowerCase())
         : true
     )
     .sort((a, b) => {
@@ -143,6 +149,13 @@ const DieuChinh = ({ fromDate, toDate }) => {
             placeholder="Lọc mã VT..."
             value={filterMaVT}
             onChange={(e) => setFilterMaVT(e.target.value)}
+            className="border px-2 py-1 rounded w-48"
+          />
+          <input
+            type="text"
+            placeholder="Lọc khách hàng..."
+            value={filterKH}
+            onChange={(e) => setFilterKH(e.target.value)}
             className="border px-2 py-1 rounded w-48"
           />
         </div>

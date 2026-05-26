@@ -105,27 +105,31 @@ const BanTemVT = () => {
 
       let maVatTu, tenVT;
 
-      if (value.startsWith("V143") || value.includes(";")) {
-        if (value.includes(";")) {
-          const parts = value.split(";");
+      if (value.includes(";")) {
+        const parts = value.split(";");
 
-          if (parts.length > 5) {
-            handleBuzzerAndLed();
-            toast.error("QR không hợp lệ !");
-            setQrInput("");
-            return;
-          }
+        if (parts.length > 5) {
+          handleBuzzerAndLed();
+          toast.error("QR không hợp lệ !");
+          setQrInput("");
+          return;
+        }
 
-          [maVatTu, , tenVT] = parts;
-          tenVT = tenVT?.trim() || "";
-          if (arrMa.includes(value)) {
-            handleBuzzerAndLed();
-            toast.error("Tem đã được bắn");
-            setQrInput("");
-            return;
-          } else {
-            setArrMa((pre) => [...pre, value]);
-          }
+        [maVatTu, , tenVT] = parts;
+        tenVT = tenVT?.trim() || "";
+        if (!maVatTu || !maVatTu.startsWith("BG")) {
+          handleBuzzerAndLed();
+          toast.error("Mã vật tư phải bắt đầu bằng BG !");
+          setQrInput("");
+          return;
+        }
+        if (arrMa.includes(value)) {
+          handleBuzzerAndLed();
+          toast.error("Tem đã được bắn");
+          setQrInput("");
+          return;
+        } else {
+          setArrMa((pre) => [...pre, value]);
         }
 
         const tenvtLower = tenVT.toLowerCase();
@@ -217,7 +221,7 @@ const BanTemVT = () => {
       so_phieu: soPhieu,
       ma_nv: maNV,
       chuyen: chuyen,
-      to: "Kho KH ve",
+      to: "KHO KH VE",
 
       items: arrTem.map((item) => ({
         ma_vt: item.ma_vt,
@@ -443,7 +447,7 @@ const BanTemVT = () => {
         <ul className="space-y-2">
           <li>
             <Link
-              to="/dieu-chuyen-new"
+              to="/dieu-chuyen"
               className="block px-4 py-2 hover:bg-gray-300 rounded-md"
             >
               Điều chuyển

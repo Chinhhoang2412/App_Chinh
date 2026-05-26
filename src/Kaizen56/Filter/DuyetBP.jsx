@@ -68,8 +68,12 @@ const DuyetBP = () => {
       } else {
         queryFilters.push(["phong_ban", "=", phongBan]);
       }
-    }else {
-      queryFilters.push(["phong_ban", "=", phongBan]);
+    } else {
+      if (boPhan === "bod office & nmd") {
+        queryFilters.push(["phong_ban", "=", "NEW MODEL"]);
+      } else {
+        queryFilters.push(["phong_ban", "=", phongBan]);
+      }
     }
 
     const fields = JSON.stringify([
@@ -118,7 +122,6 @@ const DuyetBP = () => {
     const normalizedRank = rank?.toUpperCase();
 
     const allowAB = [
-      "nhân viên cấp cao",
       "giám sát",
       "giám sát cấp cao",
       "trưởng phòng",
@@ -444,7 +447,10 @@ const DuyetBP = () => {
       {selectedName && mode === "view" && (
         <ChitietKz
           name={selectedName}
-          onClose={() => setSelectedName(null)}
+          onClose={() => {
+            setSelectedName(null);
+            fetchData();
+          }}
           handleApprove={handleApprove}
         />
       )}

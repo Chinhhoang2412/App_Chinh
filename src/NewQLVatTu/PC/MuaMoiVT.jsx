@@ -140,7 +140,7 @@ const MuaMoiVT = () => {
         ma: formData.ma.trim(),
         ten: formData.ten?.trim() || "",
         so_luong: Number(formData.so_luong || 0),
-        vi_tri: "Kho KH ve",
+        vi_tri: "KHO KH VE",
       };
 
       const payloadStockIn = {
@@ -152,7 +152,7 @@ const MuaMoiVT = () => {
         so_phieu: "",
         ma_nv: localStorage.getItem("maNV") || "",
         chuyen: "",
-        to: "Kho KH ve",
+        to: "KHO KH VE",
       };
 
       const muaMoiAPI = fetch(
@@ -237,7 +237,7 @@ const MuaMoiVT = () => {
           onClick={() => setShowDialog(true)}
           className="font-bold p-2 rounded-md bg-blue-500 text-white"
         >
-          Thêm mới
+          Mua mới
         </button>
       </div>
 
@@ -310,7 +310,7 @@ const MuaMoiVT = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="w-full max-w-2xl rounded-lg bg-white p-4 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-bold">Thêm mới vật tư</h3>
+              <h3 className="text-lg font-bold">Mua mới vật tư</h3>
             </div>
 
             <form onSubmit={handleSubmit}>
@@ -400,7 +400,7 @@ const MuaMoiVT = () => {
                 <div>
                   <label className="mb-1 block font-medium">Vị trí</label>
                   <input
-                    value="Kho KH ve"
+                    value="KHO KH VE"
                     onChange={(e) => handleChange("vi_tri", e.target.value)}
                     className="w-full rounded border border-gray-300 px-3 py-2"
                     placeholder="Nhập vị trí"

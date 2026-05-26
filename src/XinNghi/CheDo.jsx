@@ -11,7 +11,7 @@ export const cheDoOptions = [
   ];
 
 export const phongBanOptions=[
-  "PC_LOGISTICS","Kỹ thuật","Khuôn","QC_QA","IT",
-  "Cải tiến","New Model","Sản xuất","Cơ điện","Kinh doanh",
-  "Kế toán-XNK","Hành chính nhân sự"
+  "PC_LOGISTICS","KỸ THUẬT","KHUÔN","QC_QA","IT-ERP",
+  "CẢI TIẾN","NEW MODEL","SẢN XUẤT","CƠ ĐIỆN","KINH DOANH",
+  "KẾ TOÁN-XNK","HÀNH CHÍNH NHÂN SỰ"
 ]

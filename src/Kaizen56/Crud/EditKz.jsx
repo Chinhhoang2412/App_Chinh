@@ -13,6 +13,7 @@ const EditKz = ({ name, onClose }) => {
     anh_sau: "",
   });
   const [user, setUser] = useState(null);
+  const [activePasteField, setActivePasteField] = useState("");
 
   const uploadImage = async (file, fieldName) => {
     const body = new FormData();
@@ -27,32 +28,31 @@ const EditKz = ({ name, onClose }) => {
     setTempImg((prev) => ({ ...prev, [fieldName]: result.fileName }));
   };
 
+  const handlePasteImage = async (e, fieldName) => {
+    const items = e.clipboardData?.items || [];
+
+    const imageItem = Array.from(items).find((i) =>
+      i.type.startsWith("image/")
+    );
+
+    if (!imageItem) return;
+
+    const file = imageItem.getAsFile();
+    if (!file) return;
+
+    await uploadImage(
+      new File([file], `${fieldName}-${Date.now()}.png`, {
+        type: file.type,
+      }),
+      fieldName
+    );
+
+    toast.success("Đã paste ảnh");
+  };
+
   useEffect(() => {
     const storedUser = JSON.parse(localStorage.getItem("employee"));
     setUser(storedUser);
-  }, []);
-
-  useEffect(() => {
-    const handlePaste = (e) => {
-      if (e.clipboardData && e.clipboardData.items) {
-        const items = e.clipboardData.items;
-        for (let i = 0; i < items.length; i++) {
-          const item = items[i];
-          if (item.type.indexOf("image") !== -1) {
-            const file = item.getAsFile();
-            const previewUrl = URL.createObjectURL(file);
-
-            setTempImages((prev) => ({
-              ...prev,
-              anh_truoc: [...prev.anh_truoc, { file, previewUrl }],
-            }));
-          }
-        }
-      }
-    };
-
-    window.addEventListener("paste", handlePaste);
-    return () => window.removeEventListener("paste", handlePaste);
   }, []);
 
   const fetchDetail = async () => {
@@ -125,6 +125,26 @@ const EditKz = ({ name, onClose }) => {
     }
     if (data.tp_duyet === "Duyệt") {
       toast.warning("Không thể chỉnh sửa vì cải tiến đã được duyệt.");
+      return;
+    }
+    const scoreFields = [
+      "chi_phi",
+      "nhan_su",
+      "y_tuong",
+      "sang_tao",
+      "no_luc",
+      "pham_vi",
+    ];
+
+    const total = scoreFields.reduce(
+      (sum, key) => sum + Number(edit[key] || 0),
+      0
+    );
+
+    const giamChiPhi = Number(String(edit.giam_chi_phi || 0).replace(/,/g, ""));
+
+    if (total > 2 && giamChiPhi <= 0) {
+      toast.warning("Tổng điểm > 3 thì phải nhập giảm chi phí lớn hơn 0!");
       return;
     }
     const commitImg = async (fileName) => {
@@ -203,11 +223,15 @@ const EditKz = ({ name, onClose }) => {
     return parseInt(raw || 0);
   };
 
+  const normalize = (str) => (str || "").toString().trim().toUpperCase();
+
   const canEdit =
     user &&
     data &&
-    (user.ma_nv === data.ma_nv ||
-      ["Trưởng phòng", "Phó phòng","Giám sát","Giám sát cấp cao"].includes(user.chuc_danh));
+    (normalize(user.ma_nv) === normalize(data.ma_nv) ||
+      ["TRƯỞNG PHÒNG", "PHÓ PHÒNG", "GIÁM SÁT", "GIÁM SÁT CẤP CAO"].includes(
+        normalize(user.chuc_danh)
+      ));
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
@@ -329,12 +353,22 @@ const EditKz = ({ name, onClose }) => {
 
         <div className="grid grid-cols-2 text-center">
           {/* ẢNH TRƯỚC */}
-          {data?.anh_truoc && (
-            <div>
-              <p>
-                <strong>Trước cải tiến:</strong>
-              </p>
+          <div
+            tabIndex={0}
+            onClick={() => setActivePasteField("anh_truoc")}
+            onFocus={() => setActivePasteField("anh_truoc")}
+            onPaste={(e) => handlePasteImage(e, "anh_truoc")}
+            className={`rounded border-2 p-2 cursor-pointer transition ${
+              activePasteField === "anh_truoc"
+                ? "border-blue-500 bg-blue-50"
+                : "border-gray-300"
+            }`}
+          >
+            <p>
+              <strong>Trước cải tiến:</strong>
+            </p>
 
+            {data?.anh_truoc || tempImg.anh_truoc ? (
               <Zoom>
                 <img
                   src={
@@ -345,23 +379,42 @@ const EditKz = ({ name, onClose }) => {
                   className="h-40 mx-auto"
                 />
               </Zoom>
+            ) : (
+              <div className="h-40 flex items-center justify-center border border-dashed">
+                Chưa có ảnh
+              </div>
+            )}
 
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => uploadImage(e.target.files[0], "anh_truoc")}
-                className="mt-2"
-              />
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => uploadImage(e.target.files[0], "anh_truoc")}
+              className="mt-2"
+            />
+
+            <div className="mt-1 text-xs text-gray-500">
+              Click vào đây rồi Ctrl + V để dán ảnh
             </div>
-          )}
+          </div>
 
           {/* ẢNH SAU */}
-          {data?.anh_sau && (
-            <div>
-              <p>
-                <strong>Sau cải tiến:</strong>
-              </p>
 
+          <div
+            tabIndex={0}
+            onClick={() => setActivePasteField("anh_sau")}
+            onFocus={() => setActivePasteField("anh_sau")}
+            onPaste={(e) => handlePasteImage(e, "anh_sau")}
+            className={`rounded border-2 p-2 cursor-pointer transition ${
+              activePasteField === "anh_sau"
+                ? "border-blue-500 bg-blue-50"
+                : "border-gray-300"
+            }`}
+          >
+            <p>
+              <strong>Sau cải tiến:</strong>
+            </p>
+
+            {data?.anh_sau || tempImg.anh_sau ? (
               <Zoom>
                 <img
                   src={
@@ -372,15 +425,23 @@ const EditKz = ({ name, onClose }) => {
                   className="h-40 mx-auto"
                 />
               </Zoom>
+            ) : (
+              <div className="h-40 flex items-center justify-center border border-dashed">
+                Chưa có ảnh
+              </div>
+            )}
 
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => uploadImage(e.target.files[0], "anh_sau")}
-                className="mt-2"
-              />
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => uploadImage(e.target.files[0], "anh_sau")}
+              className="mt-2"
+            />
+
+            <div className="mt-1 text-xs text-gray-500">
+              Click vào đây rồi Ctrl + V để dán ảnh
             </div>
-          )}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2 mt-4">
@@ -390,7 +451,7 @@ const EditKz = ({ name, onClose }) => {
               value={edit?.van_de || ""}
               onChange={(e) => handleChange("van_de", e.target.value)}
               className="border px-2 py-1 rounded w-full"
-              rows={2}
+              rows={4}
             />
           </div>
           <div>
@@ -399,7 +460,7 @@ const EditKz = ({ name, onClose }) => {
               value={edit?.giai_phap || ""}
               onChange={(e) => handleChange("giai_phap", e.target.value)}
               className="border px-2 py-1 rounded w-full"
-              rows={2}
+              rows={4}
             />
           </div>
         </div>

@@ -2,6 +2,9 @@ import React, { useEffect, useState } from "react";
 import * as XLSX from "xlsx";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { toast } from "react-toastify";
+
+
 
 const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
   const [data, setData] = useState([]);
@@ -9,6 +12,8 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
   const [maKhFilter, setMaKhFilter] = useState("");
   const [tenKhFilter, setTenKhFilter] = useState("");
   const [maVTFilter, setMaVTFilter] = useState("");
+  const [tenVTFilter, setTenVTFilter] = useState("");
+  const [isUploadingTon, setIsUploadingTon] = useState(false);
 
   // ======== FETCH DỮ LIỆU NHẬP XUẤT ========
   useEffect(() => {
@@ -41,6 +46,10 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
       ? item.mavattu?.toLowerCase().includes(maVTFilter.toLowerCase())
       : true;
 
+    const matchTenVT = tenVTFilter
+      ? item.tenvattu?.toLowerCase().includes(tenVTFilter.toLowerCase())
+      : true;
+
     const matchMaKH = maKhFilter
       ? item.makhachhang?.toLowerCase().includes(maKhFilter.toLowerCase())
       : true;
@@ -49,7 +58,7 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
       ? item.tenkhachhang?.toLowerCase().includes(tenKhFilter.toLowerCase())
       : true;
 
-    return matchVT && matchMaKH && matchTenKH;
+    return matchVT && matchTenVT && matchMaKH && matchTenKH;
   });
 
   const exportToExcel = () => {
@@ -254,14 +263,92 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
     0
   );
 
+  const canUpTonByDate = () => {
+  if (!toDate) return false;
+
+  const selectedDate = new Date(toDate);
+  const today = new Date();
+
+  const selectedMonth = selectedDate.getMonth() + 1;
+  const selectedYear = selectedDate.getFullYear();
+
+  const currentMonth = today.getMonth() + 1;
+  const currentYear = today.getFullYear();
+
+  // Chỉ cho phép up nếu kỳ tồn là tháng hiện tại
+  // hoặc tháng sau so với tháng hiện tại
+  const selectedMonthIndex = selectedYear * 12 + selectedMonth;
+  const currentMonthIndex = currentYear * 12 + currentMonth;
+
+  return (
+    selectedMonthIndex === currentMonthIndex ||
+    selectedMonthIndex === currentMonthIndex + 1
+  );
+};
+
+  const upTonThangSau = async () => {
+    if (!fromDate || !toDate) {
+      toast.warning("Vui lòng chọn khoảng thời gian!");
+      return;
+    }
+
+    if (filteredData.length === 0) {
+      toast.warning("Không có dữ liệu để up tồn!");
+      return;
+    }
+
+    if (!canUpTonByDate()) {
+      toast.warning(
+        "Chỉ được up tồn của tháng hiện tại hoặc tháng sau. Không được up tồn các tháng trước để tránh mất dữ liệu!"
+      );
+      return;
+    }
+
+    try {
+      setIsUploadingTon(true);
+
+      const payload = {
+        fromDate,
+        toDate,
+        items: filteredData.map((row) => ({
+          makhachhang: row.makhachhang,
+          mavattu: row.mavattu,
+        })),
+      };
+
+      const response = await fetch(
+        "https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.get_ton_kh.up_ton_thang_sau",
+        {
+          method: "POST",
+          headers: {
+            Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || result.exc) {
+        throw new Error(result.exception || result.exc || "Lỗi up tồn");
+      }
+
+      toast.success(`Up tồn thành công!`);
+    } catch (error) {
+      console.error(error);
+      toast.error(error.message || "Có lỗi khi up tồn tháng sau");
+    } finally {
+      setIsUploadingTon(false);
+    }
+  };
+
   return (
     <div className="p-4">
-      <h2 className="font-bold text-lg mb-2">Danh sách tồn cuối vật tư</h2>
-
       {/* Bộ lọc */}
       <div className="flex flex-wrap items-center gap-4 mb-4">
         <div>
-          <label>Mã khách hàng:</label>
+          <label>Mã KH:</label>
           <input
             type="text"
             className="border px-2 py-1 rounded ml-2"
@@ -271,7 +358,7 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
           />
         </div>
         <div>
-          <label>Tên khách hàng:</label>
+          <label>Tên KH:</label>
           <input
             type="text"
             className="border px-2 py-1 rounded ml-2"
@@ -282,13 +369,24 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
         </div>
 
         <div>
-          <label>Mã vật tư:</label>
+          <label>Mã VT:</label>
           <input
             type="text"
             className="border px-2 py-1 rounded ml-2"
             placeholder="Nhập mã vật tư..."
             value={maVTFilter}
             onChange={(e) => setMaVTFilter(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <label>Tên VT:</label>
+          <input
+            type="text"
+            className="border px-2 py-1 rounded ml-2"
+            placeholder="Nhập tên vật tư..."
+            value={tenVTFilter}
+            onChange={(e) => setTenVTFilter(e.target.value)}
           />
         </div>
         <button
@@ -302,6 +400,17 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
           className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700"
         >
           Xuất KHSX
+        </button>
+        <button
+          onClick={upTonThangSau}
+          disabled={isUploadingTon}
+          className={`p-1 rounded text-white ${
+            isUploadingTon
+              ? "bg-gray-400 cursor-not-allowed"
+              : "bg-blue-600 hover:bg-blue-700"
+          }`}
+        >
+          {isUploadingTon ? "Đang up..." : "Up tồn tháng sau"}
         </button>
       </div>
 

@@ -1,3 +1,4 @@
+import { io } from "socket.io-client";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { DataProvider } from "./ContextAPI/DataContext.jsx";
 import { lazy, Suspense, useState } from "react";
@@ -5,11 +6,11 @@ import { useEffect } from "react";
 import axiosClient2 from "./Authentication/axiosClien2.js";
 import RedirectPage from "./RedirectPage.jsx";
 import DefaultLayout from "./Components/DefaultLayout.jsx";
-
 import { ConfigProvider } from "antd";
 import viVN from "antd/locale/vi_VN";
 import dayjs from "dayjs";
 import "dayjs/locale/vi";
+import Dashboard from "./TayNong/BieuDo/Dashboard.jsx";
 
 const Home = lazy(() => import("./Home"));
 const NotFoundPage = lazy(() => import("./NotFoundPage"));
@@ -50,6 +51,7 @@ const LSRevise = lazy(() => import("./FileKHSX/LSRevise.jsx"));
 // const TabKz = lazy(() => import("./Kaizen/TabKz.jsx"));
 const TabKz = lazy(() => import("./Kaizen56/TabKz.jsx"));
 const AddKz = lazy(() => import("./Kaizen56/Crud/AddKz.jsx"));
+const BhldMain = lazy(() => import("./QLBaoHo/BhldMain.jsx"));
 
 const TestCam = lazy(() => import("./TestCamera/TestCam.jsx"));
 const TabCon = lazy(() => import("./Container/TabCon.jsx"));
@@ -59,9 +61,7 @@ const TongHieuSuat = lazy(() => import("./HieuSuatNV/tonghieusuat.jsx"));
 const Viewpccc = lazy(() => import("./PCCC/Viewpccc.jsx"));
 const TabTon = lazy(() => import("./QLTonKH/TabTon.jsx"));
 const BieuDo = lazy(() => import("./QLDT/DangNhap/BieuDo.jsx"));
-const GiaoDienChinh = lazy(() =>
-  import("./QLDT/KhongDangNhap/GiaoDienChinh.jsx")
-);
+const GiaoDienChinh = lazy(() =>import("./QLDT/KhongDangNhap/GiaoDienChinh.jsx"));
 const BaoCaoSX = lazy(() => import("./BaoCaoSX/Main.jsx"));
 const TabMain = lazy(() => import("./XinNghi/TabMain.jsx"));
 const QuanlyCam = lazy(() => import("./QuanLyCamera/Main.jsx"));
@@ -179,12 +179,14 @@ const privateRoutes = [
     element: <TongHieuSuat />,
     title: "Tổng hiệu suất",
   },
+  { path: "/ql-bhld", element: <BhldMain /> },
   { path: "/pccc/*", element: <Viewpccc /> },
   { path: "/ton-kh", element: <TabTon />, title: "Quản lý tồn khách hàng" },
   { path: "/quan-ly-cam", element: <QuanlyCam />, title: "Quản lý Camera" },
   { path: "/tay-nong", element: <ListTN />, title: "Tẩy nòng" },
   { path: "/add-tn", element: <AddTN />, title: "Thêm tẩy nòng" },
   { path: "/edit-tn/:name", element: <EditTN />, title: "Cập nhật tẩy nòng" },
+  { path: "/dashboard-tn", element: <Dashboard />, title: "Dashboard tẩy nòng" },
   { path: "/ql-10-phut", element: <Ql10phut />, title: "Quản lý 10 phút" },
   { path: "/dieu-xe", element: <TabTrip />, title: "Điều xe" },
   { path: "/add-dieu-xe", element: <AddTrip />, title: "Thêm điều xe" },
@@ -199,20 +201,21 @@ const privateRoutes = [
 
 const publicRoutes = [
   { path: "/login", element: <Login /> },
-  {
-    path: "/dieu-chuyen",
-    element: <TransferHandy />,
-    title: "Điều chuyển vật tư",
-  },
+  // {
+  //   path: "/dieu-chuyen",
+  //   element: <TransferHandy />,
+  //   title: "Điều chuyển vật tư",
+  //   noLayout: true,
+  // },
   { path: "/ton-kho", element: <TabVT /> },
-  { path: "/dieu-chuyen-new", element: <TransferNew />, noLayout: true },
-  {
-    path: "/ban-tem-vt",
-    element: <BanTemVT />,
-    title: "Bắn tem vật tư",
-    noLayout: true,
-  },
-  { path: "/ban-tem-vt-new", element: <BanTemVTNew />, noLayout: true },
+  { path: "/dieu-chuyen", element: <TransferNew />, noLayout: true },
+  // {
+  //   path: "/ban-tem-vt",
+  //   element: <BanTemVT />,
+  //   title: "Bắn tem vật tư",
+  //   noLayout: true,
+  // },
+  { path: "/ban-tem-vt", element: <BanTemVTNew />, noLayout: true },
   { path: "/input-kho", element: <InputKho />, noLayout: true },
   { path: "/scan", element: <Scan />, title: "Quét mã" },
   { path: "/export", element: <Export />, title: "Xuất kho" },
@@ -324,6 +327,45 @@ const SuspenseLoader = () => {
 dayjs.locale("vi");
 
 function App() {
+  useEffect(() => {
+    // 🔥 lắng nghe logout từ tab khác
+    const handleStorage = (event) => {
+      if (event.key === "logout-event") {
+        localStorage.clear();
+        window.location.href = "https://apps.htmp.vn:448/login";
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+
+    // 🔌 connect socket
+    const user = localStorage.getItem("user");
+    let socket;
+
+    if (user?.id) {
+      socket = io("https://apps.htmp.vn:447");
+
+      socket.on("connect", () => {
+        socket.emit("REGISTER", String(user.id));
+      });
+
+      // 🔥 nhận force logout từ BE
+      socket.on("force_logout", () => {
+        // trigger storage event cho các tab khác
+        localStorage.setItem("logout-event", Date.now());
+
+        // logout tab hiện tại
+        localStorage.clear();
+        window.location.href = "https://apps.htmp.vn:448/login";
+      });
+    }
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      if (socket) socket.disconnect();
+    };
+  }, []);
+
   return (
     <ConfigProvider locale={viVN}>
       <div className="App min-h-screen bg-[#f5f5f5]">

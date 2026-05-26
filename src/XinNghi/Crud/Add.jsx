@@ -47,7 +47,13 @@ const Add = ({ onClose, onSuccess }) => {
       }
     });
 
-    if (caDem === 1) total = Math.max(total - 1, 0);
+    // Ca đêm chỉ trừ 1 ngày khi nghỉ nguyên ngày / nhiều ngày
+    // Không trừ nếu có nghỉ nửa ngày
+    const hasHalfDay = list.some((item) => item.nua_ngay);
+
+    if (caDem === 1 && !hasHalfDay) {
+      total = Math.max(total - 1, 0);
+    }
 
     return total;
   };
@@ -97,6 +103,23 @@ const Add = ({ onClose, onSuccess }) => {
     fetchNv();
   }, []);
 
+  const hasDuplicateLeaveDate = (list) => {
+    const days = [];
+
+    list.forEach((item) => {
+      if (!item.tu_ngay) return;
+
+      const start = new Date(item.tu_ngay);
+      const end = item.den_ngay ? new Date(item.den_ngay) : start;
+
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        days.push(d.toISOString().split("T")[0]);
+      }
+    });
+
+    return new Set(days).size !== days.length;
+  };
+
   const PostData = async () => {
     if (!formData.ma_nv) return toast.warning("Vui lòng chọn mã nhân viên!");
     if (!formData.ly_do.trim()) return toast.warning("Vui lòng nhập lý do!");
@@ -104,7 +127,9 @@ const Add = ({ onClose, onSuccess }) => {
       return toast.warning("Tổng ngày nghỉ không hợp lệ!");
     if (formData.list_nghi.length === 0)
       return toast.warning("Vui lòng thêm ngày nghỉ!");
-
+    if (hasDuplicateLeaveDate(formData.list_nghi)) {
+      return toast.warning("Danh sách ngày nghỉ có ngày trùng lặp!");
+    }
     try {
       setLoading(true);
       const res = await fetch(
@@ -130,6 +155,18 @@ const Add = ({ onClose, onSuccess }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const calculateRowDays = (row) => {
+    if (row.nua_ngay) return 0.5;
+    if (row.tu_ngay && row.den_ngay) {
+      const start = new Date(row.tu_ngay);
+      const end = new Date(row.den_ngay);
+      return (end - start) / 86400000 + 1;
+    }
+    if (row.tu_ngay) return 1;
+
+    return 0;
   };
 
   return (
@@ -178,10 +215,26 @@ const Add = ({ onClose, onSuccess }) => {
 
         {/* INFO */}
         <div className="grid grid-cols-2 gap-2 mb-2">
-          <input className="border p-1 rounded" readOnly value={formData.ho_ten} />
-          <input className="border p-1 rounded" readOnly value={formData.chuc_danh} />
-          <input className="border p-1 rounded" readOnly value={formData.bo_phan} />
-          <input className="border p-1 rounded" readOnly value={formData.phong_ban} />
+          <input
+            className="border p-1 rounded"
+            readOnly
+            value={formData.ho_ten}
+          />
+          <input
+            className="border p-1 rounded"
+            readOnly
+            value={formData.chuc_danh}
+          />
+          <input
+            className="border p-1 rounded"
+            readOnly
+            value={formData.bo_phan}
+          />
+          <input
+            className="border p-1 rounded"
+            readOnly
+            value={formData.phong_ban}
+          />
         </div>
 
         {/* CHE DO */}
@@ -249,7 +302,6 @@ const Add = ({ onClose, onSuccess }) => {
 
           {formData.list_nghi.map((row, index) => (
             <div key={index} className="flex gap-2 mb-2 items-center">
-
               {/* TỪ NGÀY */}
               <div>
                 <label className="text-sm">Từ ngày</label>
@@ -288,8 +340,7 @@ const Add = ({ onClose, onSuccess }) => {
               </div>
 
               {/* NỬA NGÀY */}
-              <div className="mt-6 flex gap-3 text-sm">
-
+              <div className=" flex gap-3 text-sm">
                 <label className="flex gap-2">
                   <input
                     type="checkbox"
@@ -319,6 +370,8 @@ const Add = ({ onClose, onSuccess }) => {
                   />
                   Nửa buổi cuối
                 </label>
+
+                <div className="">{calculateRowDays(row)} ngày</div>
 
                 <button
                   className="bg-red-500 text-white px-2 rounded"
@@ -357,10 +410,7 @@ const Add = ({ onClose, onSuccess }) => {
             * Nếu nghỉ nửa ngày, vui lòng tạo thành dòng riêng
           </div>
           <div className="flex gap-2">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-300 rounded"
-            >
+            <button onClick={onClose} className="px-4 py-2 bg-gray-300 rounded">
               Hủy
             </button>
             <button

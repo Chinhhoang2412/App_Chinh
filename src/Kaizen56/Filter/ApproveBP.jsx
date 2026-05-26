@@ -64,6 +64,7 @@ const ApproveBP = () => {
       ["ngay", "<=", toDate],
       ["tp_duyet", "=", "Duyệt"],
     ];
+    
     if (phongBan === "SẢN XUẤT") {
       if (boPhan === "khuôn" || boPhan === "kỹ thuật") {
         queryFilters.push(["phong_ban", "=", boPhan.toUpperCase()]);
@@ -71,7 +72,11 @@ const ApproveBP = () => {
         queryFilters.push(["phong_ban", "=", phongBan]);
       }
     } else {
-      queryFilters.push(["phong_ban", "=", phongBan]);
+      if (boPhan === "bod office & nmd") {
+        queryFilters.push(["phong_ban", "=", "NEW MODEL"]);
+      } else {
+        queryFilters.push(["phong_ban", "=", phongBan]);
+      }
     }
 
     const fields = JSON.stringify([

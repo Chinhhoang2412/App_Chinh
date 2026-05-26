@@ -28,7 +28,7 @@ const ThanhPhamXuatBan = forwardRef((props, ref) => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}?fields=["*"]&limit_page_length=9999&order_by=creation desc`, {
+      const response = await fetch(`${API_URL}?fields=["*"]&limit_page_length=99999&order_by=creation desc`, {
         method: 'GET',
         headers: { 'Authorization': TOKEN }
       });
@@ -96,18 +96,42 @@ const ThanhPhamXuatBan = forwardRef((props, ref) => {
     finally { setLoading(false); }
   };
 
-  // --- HÀM FIX LỖI LÙI NGÀY ---
-  const formatDate = (dateInput) => {
-    if (!dateInput) return null;
-    const d = new Date(dateInput);
-    if (isNaN(d.getTime())) return null;
-    
-    // Lấy ngày tháng năm theo giờ địa phương thay vì ISO (UTC)
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    
-    return `${year}-${month}-${day}`;
+  // --- HÀM CHUẨN HÓA NGÀY "BỌC THÉP" ---
+  const formatDate = (cellValue) => {
+    if (!cellValue) return "";
+
+    // Ép về chuỗi và cắt bỏ khoảng trắng thừa
+    const textVal = String(cellValue).trim();
+
+    // TRƯỜNG HỢP 1: Dạng Text có dấu "/" (Excel lừa là ngày nhưng thực chất là chuỗi)
+    if (textVal.includes('/')) {
+      const parts = textVal.split('/');
+      if (parts.length >= 3) {
+        const day = parts[0].trim().padStart(2, '0');
+        const month = parts[1].trim().padStart(2, '0');
+        const year = parts[2].trim().substring(0, 4);
+        
+        if (year.length === 4 && !isNaN(year)) {
+             return `${year}-${month}-${day}`; 
+        }
+      }
+    }
+
+    // TRƯỜNG HỢP 2: Dạng Date chuẩn của Excel
+    let d = new Date(cellValue);
+    if (!isNaN(d.getTime())) {
+      // Xử lý múi giờ: Nếu giờ >= 22h, cộng thêm để tránh bị lùi ngày
+      if (d.getHours() >= 22) {
+        d.setHours(d.getHours() + 3); 
+      }
+
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    return textVal; // Fallback
   };
 
   const filteredData = useMemo(() => {
@@ -141,16 +165,16 @@ const ThanhPhamXuatBan = forwardRef((props, ref) => {
         
         const cleanData = excelRows.map(row => ({
           so_tk: String(row.B || "").trim(),
-          ngay_dk: formatDate(row.C),
+          ngay_dk: formatDate(row.C), // Đã áp dụng chuẩn hóa ngày
           ma_lh: String(row.D || "").trim(),
           ten_lh: String(row.E || "").trim(),
           ma_kt: String(row.W || "").trim(),
           ma_gop: String(row.X || "").trim(),
           ma_hq: String(row.V || "").trim(), 
-          ten_hang: String(row.Z || "").trim(),
+          ten_hang: String(row.Z || "").trim(), // ĐÃ GỠ BỎ LOGIC CẮT KÝ TỰ .substring(0, 140)
           tong_sl: Number(row.AD || 0),
           ten_dt: String(row.BA || "").trim(),
-          ngay_hd: formatDate(row.BC),
+          ngay_hd: formatDate(row.BC), // Đã áp dụng chuẩn hóa ngày
           dgtt: Number(row.AC || 0),
           dvt: String(row.AE || ""),
           ttg: Number(row.AI || 0),

@@ -32,7 +32,30 @@ const TransferHandy = () => {
   const [showSuggestMa, setShowSuggestMa] = useState(false);
   const [showSuggestTen, setShowSuggestTen] = useState(false);
 
-  localStorage.setItem("maNV", maNV);
+  const resetForm = () => {
+    setQrInput("");
+    setArrMa([]);
+    setMaVT("");
+    setTenVT("");
+    setGhiChu("");
+    setSoLuong(0);
+    setNguonOptions([]);
+    setSelectedNguon(null);
+    setDich("");
+    setSuggestVTKho([]);
+    setShowSuggestVTKho(false);
+    setSlht("");
+    setDataVT([]);
+
+    setSuggestMa([]);
+    setSuggestTen([]);
+    setShowSuggestMa(false);
+    setShowSuggestTen(false);
+  };
+
+  useEffect(() => {
+    localStorage.setItem("maNV", maNV);
+  }, [maNV]);
 
   const searchMa = async (txt) => {
     const result = await searchMaHH(txt);
@@ -190,7 +213,7 @@ const TransferHandy = () => {
       console.log("Response from API:", result);
       if (response.ok) {
         toast.success("Thực hiện thành công!");
-        setArrMa([]);
+        resetForm();
       } else {
         toast.error("Có lỗi xảy ra!");
         console.error("Error details:", result);

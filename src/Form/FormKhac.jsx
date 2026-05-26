@@ -57,8 +57,6 @@ const FormKhac = ({ buttonLabel, user, activeButton, closeDialog }) => {
       noi_dung_yeu_cau: e.target.noi_dung_yeu_cau.value || "",
     };
     
-    
-
     try {
       const apiUrl = `https://apps.htmp.vn:444/api/resource/Cac yeu cau van de may duc`;
       const response = await fetch(apiUrl, {

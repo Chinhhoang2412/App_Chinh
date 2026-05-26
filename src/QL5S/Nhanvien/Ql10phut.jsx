@@ -4,6 +4,9 @@ import KeHoachDanhGiaNoBo from './QuanLyTieuChuan/KeHoachDanhGiaNoBo';
 import KeHoachDanhGiaYThuc from './QuanLyTieuChuan/KeHoachDanhGiaYThuc';
 import DanhGiaNangLuc from './QuanLyTieuChuan/DanhGiaNangLuc';
 import DaoTaoThayDoiCaiTien from './QuanLyTieuChuan/DaoTaoThayDoiCaiTien';
+import HangMucTrenCao from './QuanLyTieuChuan/HangMucTrenCaoNv';
+import Danhgia16tieuchi from './QuanLyTieuChuan/Danhgia16tieuchi'; 
+import Danhgia10phuthangngay from './QuanLyTieuChuan/Danhgia10phuthangngay'; 
 
 // --- COMPONENT HIỂN THỊ ẢNH BẢO MẬT ---
 const SecureImage = ({ path, apiToken }) => {
@@ -31,6 +34,26 @@ const SecureImage = ({ path, apiToken }) => {
   return <img src={imgSrc} alt="Tham chiếu" className="w-full h-auto object-contain rounded-2xl" />;
 };
 
+// --- COMPONENT HIỂN THỊ THÔNG BÁO BADGE (ÉP SIZE CỨNG) ---
+const Badge = ({ count }) => {
+  const numCount = Number(count);
+  if (isNaN(numCount) || numCount <= 0) return null;
+  return (
+    <div 
+      className="absolute bg-red-500 text-white font-black flex items-center justify-center rounded-full border-2 border-white animate-bounce shadow-md z-10"
+      style={{ 
+        width: '28px',    
+        height: '28px',   
+        top: '-10px',      
+        right: '-10px',    
+        fontSize: '14px'   
+      }}
+    >
+      {numCount}
+    </div>
+  );
+};
+
 const Ql10Phut = () => {
   const [view, setView] = useState('welcome');
   const [currentDate, setCurrentDate] = useState('');
@@ -48,19 +71,38 @@ const Ql10Phut = () => {
   const [tempErrorNote, setTempErrorNote] = useState('');
   const [tempErrorFile, setTempErrorFile] = useState(null);
 
-  // 🟢 State Mới: Modal Sửa Thời Gian Hạng Mục
+  // Modal Sửa Thời Gian Hạng Mục
   const [employeeMasterDocName, setEmployeeMasterDocName] = useState('');
   const [rawCategories, setRawCategories] = useState([]);
   const [showEditTimeModal, setShowEditTimeModal] = useState(false);
   const [editingTimes, setEditingTimes] = useState([]);
   const [isSavingTime, setIsSavingTime] = useState(false);
 
+  // Lấy User từ LocalStorage
   const [employeeCode, setEmployeeCode] = useState(() => {
     const data = localStorage.getItem('employee');
     if (data) {
       try { return JSON.parse(data).ma_nv || ""; } catch (e) { return ""; }
     }
     return "";
+  });
+
+  const [departmentCode, setDepartmentCode] = useState(() => {
+    const data = localStorage.getItem('employee');
+    if (data) {
+      try { return JSON.parse(data).bo_phan || "IT"; } catch (e) { return "IT"; }
+    }
+    return "IT";
+  });
+
+  // State lưu thông tin Badge
+  const [badges, setBadges] = useState({
+    danh_gia_noi_bo: 0,
+    hang_muc_tren_cao: 0,
+    y_thuc: 0,
+    nang_luc: 0,
+    dao_tao: 0,
+    tong_vde: 0
   });
 
   const API_URL = "https://apps.htmp.vn:444"; 
@@ -71,19 +113,59 @@ const Ql10Phut = () => {
   const Icons = {
     Clipboard: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>,
     User: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>,
-    History: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="MD12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+    History: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
     ArrowLeft: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M15 19l-7-7 7-7" /></svg>,
     Check: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="3"><path d="M5 13l4 4L19 7" /></svg>,
     X: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="3"><path d="M6 18L18 6M6 6l12 12" /></svg>,
-    BookOpen: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+    BookOpen: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>,
+    Ladder: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 21V3m16 18V3M4 7h16M4 12h16M4 17h16" /></svg>,
+    ListCheck: (p) => <svg {...p} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg> // Icon mới
   };
 
   useEffect(() => {
     const today = new Date();
     setCurrentDate(today.toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
     setRealDate(today.toISOString().split('T')[0]);
-    if (view === 'welcome' && employeeCode) fetchMatrixData();
-  }, [view, employeeCode]);
+    if (view === 'welcome' && employeeCode) {
+      fetchMatrixData();
+      fetchBadges();
+    }
+  }, [view, employeeCode, departmentCode]);
+
+  // Fetch API lấy Badge CÓ TRUYỀN TOKEN
+  const fetchBadges = async () => {
+    if (!employeeCode) return;
+    try {
+      const res = await fetch(`https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.5s1.get_tieuchuan_badge?ma_nv=${employeeCode}&bo_phan=${departmentCode}`, {
+        method: 'GET',
+        headers: { 
+          'Authorization': `token ${API_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      const result = await res.json();
+      if (result.message?.status === "success" && result.message.data) {
+        setBadges(result.message.data);
+      }
+    } catch (e) {
+      // Fallback thử gọi lại bằng http nếu https thất bại
+      try {
+        const resHttp = await fetch(`https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.5s1.get_tieuchuan_badge?ma_nv=${employeeCode}&bo_phan=${departmentCode}`, {
+          method: 'GET',
+          headers: { 
+            'Authorization': `token ${API_TOKEN}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        const resultHttp = await resHttp.json();
+        if (resultHttp.message?.status === "success" && resultHttp.message.data) {
+          setBadges(resultHttp.message.data);
+        }
+      } catch (e2) {
+        console.error("Lỗi fetch badge:", e2);
+      }
+    }
+  };
 
   const fetchMatrixData = async () => {
     if (!employeeCode) return;
@@ -133,7 +215,6 @@ const Ql10Phut = () => {
         const detail = await fetch(`${API_URL}/api/resource/QL nhan vien va hang muc/${data.data[0].name}`, { headers: { 'Authorization': `token ${API_TOKEN}` } });
         const detailData = await detail.json();
         
-        // 🟢 Lưu lại thông tin gốc để Update Thời gian sau này
         setEmployeeMasterDocName(detailData.data.name);
         setRawCategories(detailData.data.hang_muc_ql || []);
 
@@ -141,7 +222,7 @@ const Ql10Phut = () => {
           id: idx, 
           hang_muc: it.hang_muc, 
           cach_thuc: it.cach_thuc, 
-          thoi_gian: it.thoi_gian || 0, // 🟢 Bổ sung Thời Gian
+          thoi_gian: it.thoi_gian || 0, 
           tinh_trang: '', 
           error_note: '', 
           error_file: null 
@@ -152,11 +233,9 @@ const Ql10Phut = () => {
     } catch (e) { alert("Lỗi tải hạng mục!"); } finally { setIsLoading(false); }
   };
 
-  // 🟢 HÀM XỬ LÝ LƯU CẬP NHẬT THỜI GIAN
   const saveTimeData = async () => {
     setIsSavingTime(true);
     try {
-      // Ghép thời gian mới vào Child Table gốc để không làm mất các thuộc tính hệ thống khác (name, owner...)
       const updatedTable = rawCategories.map((raw, i) => ({
         ...raw,
         thoi_gian: editingTimes[i].thoi_gian
@@ -170,7 +249,7 @@ const Ql10Phut = () => {
 
       if (res.ok) {
         setShowEditTimeModal(false);
-        fetchChecklistData(); // Tải lại giao diện list mới
+        fetchChecklistData(); 
       } else {
         alert("Lỗi máy chủ khi cập nhật!");
       }
@@ -206,10 +285,16 @@ const Ql10Phut = () => {
 
   // --- RENDERING ROUTER ---
   if (view === 'history') return <Lichsu10phut employeeCode={employeeCode} onBack={() => setView('welcome')} />;
+  
   if (view === 'ke_hoach_danh_gia') return <KeHoachDanhGiaNoBo employeeCode={employeeCode} onBack={() => setView('tieuchuan_menu')} />;
   if (view === 'ke_hoach_y_thuc') return <KeHoachDanhGiaYThuc employeeCode={employeeCode} onBack={() => setView('tieuchuan_menu')} />;
   if (view === 'danh_gia_nang_luc') return <DanhGiaNangLuc employeeCode={employeeCode} onBack={() => setView('tieuchuan_menu')} />;
   if (view === 'dao_tao_cai_tien') return <DaoTaoThayDoiCaiTien onBack={() => setView('tieuchuan_menu')} />;
+  if (view === 'hang_muc_tren_cao') return <HangMucTrenCao employeeCode={employeeCode} onBack={() => setView('tieuchuan_menu')} />;
+  
+  // 🟢 KẾT NỐI ROUTER ĐẾN 2 MÀN HÌNH MỚI
+  if (view === 'danh_gia_16_tieu_chi') return <Danhgia16tieuchi onBack={() => setView('tieuchuan_menu')} />;
+  if (view === 'danh_gia_10_phut_hang_ngay') return <Danhgia10phuthangngay onBack={() => setView('tieuchuan_menu')} />;
 
   return (
     <div className="min-h-screen bg-[#f1f5f9] flex flex-col font-sans items-center w-full overflow-x-hidden">
@@ -238,7 +323,6 @@ const Ql10Phut = () => {
       {/* --- MÀN HÌNH WELCOME --- */}
       {view === 'welcome' && (
         <div className="p-4 md:p-6 lg:p-8 flex flex-col lg:flex-row gap-6 lg:gap-8 w-full">
-          
           <div className="flex flex-col gap-4 w-full lg:w-1/4 shrink-0">
             <button onClick={fetchChecklistData} className="bg-blue-600 text-white p-6 lg:p-8 rounded-3xl shadow-xl flex items-center lg:flex-col lg:items-start lg:justify-center gap-4 hover:bg-blue-700 active:scale-95 transition-all group">
               <div className="bg-white/20 p-4 rounded-2xl group-hover:scale-110 transition-transform shadow-inner"><Icons.Clipboard className="w-8 h-8 lg:w-10 lg:h-10" /></div>
@@ -253,7 +337,9 @@ const Ql10Phut = () => {
                   <div className="bg-orange-50 p-3 rounded-2xl"><Icons.History className="w-6 h-6 lg:w-8 lg:h-8 text-orange-500"/></div>
                   <span className="text-xs lg:text-sm font-black text-slate-600 uppercase tracking-widest mt-1">Lịch sử</span>
               </button>
-              <button onClick={() => setView('tieuchuan_menu')} className="bg-white p-5 lg:p-6 rounded-3xl border border-blue-50 flex flex-col items-center gap-2 shadow-sm hover:shadow-md active:bg-blue-50 transition-all">
+
+              <button onClick={() => setView('tieuchuan_menu')} className="relative bg-white p-5 lg:p-6 rounded-3xl border border-blue-50 flex flex-col items-center gap-2 shadow-sm hover:shadow-md active:bg-blue-50 transition-all">
+                  <Badge count={badges.tong_vde} />
                   <div className="bg-blue-50 p-3 rounded-2xl"><Icons.Clipboard className="w-6 h-6 lg:w-8 lg:h-8 text-blue-600"/></div>
                   <span className="text-xs lg:text-sm font-black text-slate-600 uppercase tracking-widest mt-1">Tiêu chuẩn</span>
               </button>
@@ -280,7 +366,7 @@ const Ql10Phut = () => {
                        <td className="py-4 pl-2 font-bold text-slate-700 truncate lg:max-w-none max-w-[150px]">{r.name}</td>
                        {r.statuses.map((s,i) => (
                          <td key={i} className="text-center py-4">
-                           <div className={`w-3.5 h-3.5 md:w-4 md:h-4 lg:w-5 lg:h-5 rounded-full mx-auto shadow-sm group-hover:scale-110 transition-transform ${s==='OK'?'bg-green-500':s==='NG'?'bg-red-500':'bg-slate-100 border border-slate-200'}`}></div>
+                           <div className={`w-5 h-5 md:w-6 md:h-6 lg:w-7 lg:h-7 rounded-full mx-auto shadow-sm group-hover:scale-110 transition-transform ${s==='OK'?'bg-green-500':s==='NG'?'bg-red-500':'bg-slate-100 border border-slate-200'}`}></div>
                          </td>
                        ))}
                      </tr>
@@ -294,45 +380,78 @@ const Ql10Phut = () => {
 
       {/* --- MÀN HÌNH MENU TIÊU CHUẨN --- */}
       {view === 'tieuchuan_menu' && (
-        <div className="p-4 md:p-8 w-full">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-            <button onClick={() => setView('ke_hoach_danh_gia')} className="w-full bg-white p-6 md:p-8 rounded-3xl border-t-4 border-t-blue-500 border-slate-100 shadow-sm text-left flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-5 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
-                <div className="bg-blue-50 p-4 md:p-5 rounded-2xl text-blue-600 shrink-0"><Icons.Clipboard className="w-8 h-8"/></div>
-                <div className="flex-1 mt-2 md:mt-0">
-                    <p className="font-black text-slate-800 text-base md:text-lg uppercase leading-tight mb-1.5">Đánh giá Nội bộ</p>
+        <div className="p-4 md:p-8 w-full max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-6">
+            
+            {/* 🟢 NÚT ĐÁNH GIÁ 16 TIÊU CHÍ */}
+            <button onClick={() => setView('danh_gia_16_tieu_chi')} className="relative w-full bg-white p-6 rounded-3xl border-t-4 border-t-indigo-600 border-slate-100 shadow-sm text-left flex flex-col items-start gap-4 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
+                <div className="bg-indigo-50 p-4 rounded-2xl text-indigo-600 shrink-0"><Icons.ListCheck className="w-8 h-8"/></div>
+                <div className="flex-1">
+                    <p className="font-black text-slate-800 text-base uppercase leading-tight mb-1.5">Lịch sử 16 tiêu chí</p>
+                    <p className="text-xs text-slate-400 font-bold">Xem kết quả đánh giá</p>
+                </div>
+            </button>
+
+            {/* 🟢 NÚT ĐÁNH GIÁ 10 PHÚT HẰNG NGÀY */}
+            <button onClick={() => setView('danh_gia_10_phut_hang_ngay')} className="relative w-full bg-white p-6 rounded-3xl border-t-4 border-t-emerald-500 border-slate-100 shadow-sm text-left flex flex-col items-start gap-4 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
+                <div className="bg-emerald-50 p-4 rounded-2xl text-emerald-600 shrink-0"><Icons.History className="w-8 h-8"/></div>
+                <div className="flex-1">
+                    <p className="font-black text-slate-800 text-base uppercase leading-tight mb-1.5">Lịch sử 10 phút</p>
+                    <p className="text-xs text-slate-400 font-bold">Xem lại đánh giá hàng ngày</p>
+                </div>
+            </button>
+
+            <button onClick={() => setView('ke_hoach_danh_gia')} className="relative w-full bg-white p-6 rounded-3xl border-t-4 border-t-blue-500 border-slate-100 shadow-sm text-left flex flex-col items-start gap-4 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
+                <Badge count={badges.danh_gia_noi_bo} />
+                <div className="bg-blue-50 p-4 rounded-2xl text-blue-600 shrink-0"><Icons.Clipboard className="w-8 h-8"/></div>
+                <div className="flex-1">
+                    <p className="font-black text-slate-800 text-base uppercase leading-tight mb-1.5">Đánh giá Nội bộ</p>
                     <p className="text-xs text-slate-400 font-bold">Kế hoạch đánh giá 5S</p>
                 </div>
             </button>
-            <button onClick={() => setView('ke_hoach_y_thuc')} className="w-full bg-white p-6 md:p-8 rounded-3xl border-t-4 border-t-indigo-500 border-slate-100 shadow-sm text-left flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-5 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
-                <div className="bg-indigo-50 p-4 md:p-5 rounded-2xl text-indigo-600 shrink-0"><Icons.Clipboard className="w-8 h-8"/></div>
-                <div className="flex-1 mt-2 md:mt-0">
-                    <p className="font-black text-slate-800 text-base md:text-lg uppercase leading-tight mb-1.5">Đánh giá Ý thức</p>
+            
+            <button onClick={() => setView('ke_hoach_y_thuc')} className="relative w-full bg-white p-6 rounded-3xl border-t-4 border-t-purple-500 border-slate-100 shadow-sm text-left flex flex-col items-start gap-4 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
+                <Badge count={badges.y_thuc} />
+                <div className="bg-purple-50 p-4 rounded-2xl text-purple-600 shrink-0"><Icons.Clipboard className="w-8 h-8"/></div>
+                <div className="flex-1">
+                    <p className="font-black text-slate-800 text-base uppercase leading-tight mb-1.5">Đánh giá Ý thức</p>
                     <p className="text-xs text-slate-400 font-bold">Ghi nhận vi phạm kỷ luật</p>
                 </div>
             </button>
-            <button onClick={() => setView('danh_gia_nang_luc')} className="w-full bg-white p-6 md:p-8 rounded-3xl border-t-4 border-t-teal-500 border-slate-100 shadow-sm text-left flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-5 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
-                <div className="bg-teal-50 p-4 md:p-5 rounded-2xl text-teal-600 shrink-0"><Icons.Clipboard className="w-8 h-8"/></div>
-                <div className="flex-1 mt-2 md:mt-0">
-                    <p className="font-black text-slate-800 text-base md:text-lg uppercase leading-tight mb-1.5">Đánh giá Năng lực</p>
+            
+            <button onClick={() => setView('hang_muc_tren_cao')} className="relative w-full bg-white p-6 rounded-3xl border-t-4 border-t-cyan-500 border-slate-100 shadow-sm text-left flex flex-col items-start gap-4 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
+                <Badge count={badges.hang_muc_tren_cao} />
+                <div className="bg-cyan-50 p-4 rounded-2xl text-cyan-600 shrink-0"><Icons.Ladder className="w-8 h-8"/></div>
+                <div className="flex-1">
+                    <p className="font-black text-slate-800 text-base uppercase leading-tight mb-1.5">Hạng mục Trên cao</p>
+                    <p className="text-xs text-slate-400 font-bold">Báo cáo & khắc phục</p>
+                </div>
+            </button>
+
+            <button onClick={() => setView('danh_gia_nang_luc')} className="relative w-full bg-white p-6 rounded-3xl border-t-4 border-t-teal-500 border-slate-100 shadow-sm text-left flex flex-col items-start gap-4 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
+                <div className="bg-teal-50 p-4 rounded-2xl text-teal-600 shrink-0"><Icons.Clipboard className="w-8 h-8"/></div>
+                <div className="flex-1">
+                    <p className="font-black text-slate-800 text-base uppercase leading-tight mb-1.5">Đánh giá Năng lực</p>
                     <p className="text-xs text-slate-400 font-bold">Điểm thực hành 5S cá nhân</p>
                 </div>
             </button>
-            <button onClick={() => setView('dao_tao_cai_tien')} className="w-full bg-white p-6 md:p-8 rounded-3xl border-t-4 border-t-amber-500 border-slate-100 shadow-sm text-left flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-5 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
-                <div className="bg-amber-50 p-4 md:p-5 rounded-2xl text-amber-600 shrink-0"><Icons.BookOpen className="w-8 h-8"/></div>
-                <div className="flex-1 mt-2 md:mt-0">
-                    <p className="font-black text-slate-800 text-base md:text-lg uppercase leading-tight mb-1.5">Đào tạo Cải tiến</p>
+            
+            <button onClick={() => setView('dao_tao_cai_tien')} className="relative w-full bg-white p-6 rounded-3xl border-t-4 border-t-amber-500 border-slate-100 shadow-sm text-left flex flex-col items-start gap-4 hover:shadow-lg hover:-translate-y-1 active:scale-95 transition-all">
+                <Badge count={badges.dao_tao} />
+                <div className="bg-amber-50 p-4 rounded-2xl text-amber-600 shrink-0"><Icons.BookOpen className="w-8 h-8"/></div>
+                <div className="flex-1">
+                    <p className="font-black text-slate-800 text-base uppercase leading-tight mb-1.5">Đào tạo Cải tiến</p>
                     <p className="text-xs text-slate-400 font-bold">Xem và cập nhật lịch đào tạo</p>
                 </div>
             </button>
+
           </div>
         </div>
       )}
 
-      {/* 🟢 MÀN HÌNH CHẤM ĐIỂM GRADING (SPLIT 50/50 TRÊN DESKTOP) */}
+      {/* --- MÀN HÌNH CHẤM ĐIỂM GRADING --- */}
       {view === 'grading' && (
         <div className="flex-1 w-full flex flex-col lg:flex-row h-[calc(100vh-120px)] lg:overflow-hidden">
-          
-          {/* CỘT TRÁI: ẢNH THAM CHIẾU */}
           {referenceImages.length > 0 && (
             <div className="w-full lg:w-1/2 p-4 md:p-6 lg:p-8 lg:overflow-y-auto custom-scrollbar flex flex-col gap-4 lg:border-r border-slate-200">
               <div className="sticky top-0 bg-[#f1f5f9] z-10 py-2">
@@ -348,10 +467,7 @@ const Ql10Phut = () => {
             </div>
           )}
 
-          {/* CỘT PHẢI: DANH SÁCH CHECKLIST */}
           <div className={`w-full ${referenceImages.length > 0 ? 'lg:w-1/2' : 'w-full'} flex flex-col p-4 md:p-6 lg:p-8 lg:overflow-y-auto custom-scrollbar pb-32 lg:pb-8 relative`}>
-            
-            {/* 🟢 Tiêu đề & Nút "Sửa hạng mục" */}
             <div className="sticky top-0 bg-[#f1f5f9] z-10 py-2 mb-1 flex justify-between items-center">
                <h3 className="font-black text-sm md:text-base text-blue-900 uppercase tracking-widest">Hạng mục kiểm tra</h3>
                <button 
@@ -366,7 +482,6 @@ const Ql10Phut = () => {
               {checklistItems.map((it, idx) => (
                 <div key={idx} className={`p-2.5 md:p-3 rounded-xl border transition-all hover:shadow-sm flex flex-col sm:flex-row sm:items-center gap-2 justify-between ${it.tinh_trang==='OK'?'bg-blue-50 border-blue-200':it.tinh_trang==='NG'?'bg-red-50 border-red-200':'bg-white border-slate-200'}`}>
                   <div className="flex-1">
-                    {/* 🟢 Tên Hạng Mục + Thời Gian */}
                     <p className="font-black text-xs md:text-sm text-slate-800 leading-tight">
                        {idx+1}. {it.hang_muc} 
                        <span className="text-blue-500 ml-1 text-[10px] md:text-xs">({it.thoi_gian || 0} phút)</span>
@@ -381,7 +496,6 @@ const Ql10Phut = () => {
               ))}
             </div>
 
-            {/* NÚT GỬI KẾT QUẢ */}
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/90 backdrop-blur-xl border-t border-slate-200 z-40 lg:sticky lg:bg-transparent lg:border-none lg:p-0 lg:mt-6">
               <button onClick={handleSave} disabled={isLoading} className="w-full bg-blue-600 text-white py-3.5 md:py-4 rounded-xl md:rounded-full font-black text-xs md:text-sm shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all uppercase tracking-widest disabled:opacity-50">
                 {isLoading ? "ĐANG LƯU KẾT QUẢ..." : "GỬI KẾT QUẢ CHẤM ĐIỂM"}
@@ -391,7 +505,7 @@ const Ql10Phut = () => {
         </div>
       )}
 
-      {/* 🟢 MODAL SỬA THỜI GIAN HẠNG MỤC */}
+      {/* --- MODAL SỬA THỜI GIAN HẠNG MỤC --- */}
       {showEditTimeModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[100] flex items-end md:items-center justify-center p-0 md:p-4 transition-opacity">
           <div className="bg-white w-full md:max-w-lg rounded-t-[32px] md:rounded-[32px] p-6 md:p-8 animate-in slide-in-from-bottom md:zoom-in-95 duration-300 shadow-2xl flex flex-col max-h-[90vh]">

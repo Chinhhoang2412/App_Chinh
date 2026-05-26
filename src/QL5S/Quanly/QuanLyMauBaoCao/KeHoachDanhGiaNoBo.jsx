@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import LichSuKeHoachDanhGiaNoiBo from './LichSuKeHoachDanhGiaNoiBo';
 
 // --- CẤU HÌNH API ---
@@ -8,7 +8,19 @@ const UPLOAD_TEMP_URL = "https://apps.htmp.vn:445/api/upload-temp-kaizen";
 const COMMIT_IMAGE_URL = "https://apps.htmp.vn:445/api/commit-kaizen-image";
 const TOKEN = "token 422e900aa1fee43:d0cc88ed0f4c948";
 
+// --- CẤU HÌNH QUYỀN ADMIN ---
+const ADMIN_ID = "HP3804";
+const ADMIN_DEPARTMENTS = [
+  "Bảo Vệ", "Bếp Ăn", "Ca A", "Ca B", "Ca C", "Cải tiến", "Cơ Điện", "HCNS", 
+  "In + Hot", "Iso", "IT", "Kế Toán - XNK", "Kho", "Kho - NVL", "Kho - Vật tư", 
+  "Khuôn", "Kinh Doanh", "Kỹ thuật", "Mua Hàng", "Nguyên Vật Liệu Sản Xuất", 
+  "PC", "QA", "QC", "Văn phòng sản xuất", "Sorting + Lắp Ráp", "Tạp Vụ", 
+  "Tổ Xe", "Tự Động Hóa", "Văn Phòng Kho", "Kỹ thuật line", "Kỹ thuật sản xuất", 
+  "Đào tạo", "Quản lý sản xuất", "Văn phòng QC", "BOD Office & NMD"
+];
+
 export default function KeHoachDanhGiaNoiBo() {
+  const [currentUserMaNv, setCurrentUserMaNv] = useState("");
   const [serverData, setServerData] = useState([]);
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -32,10 +44,14 @@ export default function KeHoachDanhGiaNoiBo() {
     bang_kh: [] 
   });
 
+  const cachedAllEmployees = useRef(null); 
+  const viTriCache = useRef({}); 
+
   const year = new Date().getFullYear();
   const getDaysInMonth = (month) => new Date(year, month, 0).getDate();
   const daysCount = getDaysInMonth(formData.thang);
-  const dayArray = Array.from({ length: daysCount }, (_, i) => i + 1);
+  
+  const dayArray = useMemo(() => Array.from({ length: daysCount }, (_, i) => i + 1), [daysCount]);
 
   const isWeekend = (day) => {
     const d = new Date(year, formData.thang - 1, day);
@@ -43,31 +59,40 @@ export default function KeHoachDanhGiaNoiBo() {
     return { isSat: dayOfWeek === 6, isSun: dayOfWeek === 0, isAny: dayOfWeek === 0 || dayOfWeek === 6 };
   };
 
-  const ngRecords = [];
-  formData.bang_kh.forEach(emp => {
-    Object.keys(emp.plannedDays).forEach(dayStr => {
-      const data = emp.plannedDays[dayStr];
-      if (data.danh_gia_tinh_trang === 'NG') {
-        ngRecords.push({
-          ma_nv: emp.ma_nv,
-          ten_nv: emp.ho_va_ten,
-          ngay: dayStr,
-          vi_tri: data.vi_tri,
-          van_de: data.van_de,
-          anh: data.anh,
-          bien_phap: data.bien_phap,
-          ma_ld: data.ma_ld,
-          han_dinh: data.han_dinh,
-          trang_thai: data.trang_thai,
-          thuc_te: data.thuc_te,
-          danh_gia: data.danh_gia,
-          ly_do_ng2: data.ly_do_ng2
-        });
-      }
+  const ngRecords = useMemo(() => {
+    const records = [];
+    formData.bang_kh.forEach(emp => {
+      Object.keys(emp.plannedDays).forEach(dayStr => {
+        const data = emp.plannedDays[dayStr];
+        if (data.danh_gia_tinh_trang === 'NG') {
+          records.push({
+            ma_nv: emp.ma_nv,
+            ten_nv: emp.ho_va_ten,
+            ngay: dayStr,
+            vi_tri: data.vi_tri,
+            van_de: data.van_de,
+            anh: data.anh,
+            bien_phap: data.bien_phap,
+            ma_ld: data.ma_ld,
+            han_dinh: data.han_dinh,
+            trang_thai: data.trang_thai,
+            thuc_te: data.thuc_te,
+            danh_gia: data.danh_gia,
+            ly_do_ng2: data.ly_do_ng2,
+            anh_kp: data.anh_kp || '' 
+          });
+        }
+      });
     });
-  });
+    return records;
+  }, [formData.bang_kh]);
 
   const fetchViTriOptions = async (ma_nv) => {
+    if (viTriCache.current[ma_nv]) {
+        setViTriOptions(viTriCache.current[ma_nv]);
+        return;
+    }
+
     setIsLoadingViTri(true);
     setViTriOptions([]); 
     try {
@@ -87,26 +112,41 @@ export default function KeHoachDanhGiaNoiBo() {
         if (docData.data && docData.data.hang_muc_ql) {
           const options = docData.data.hang_muc_ql.map(item => item.hang_muc).filter(Boolean);
           setViTriOptions(options);
+          viTriCache.current[ma_nv] = options; 
         }
       }
     } catch (err) { console.error("Lỗi khi lấy danh sách hạng mục:", err); } 
     finally { setIsLoadingViTri(false); }
   };
 
+  const processEmployeeData = (allDepts, deptName) => {
+    const actualKey = Object.keys(allDepts).find(k => k.trim().toUpperCase() === deptName.trim().toUpperCase());
+    const employees = actualKey ? allDepts[actualKey] : [];
+    return employees.filter(e => e.ma_nv).map(e => ({
+      ma_nv: e.ma_nv,
+      ho_va_ten: e.ho_va_ten,
+      plannedDays: {} 
+    }));
+  };
+
   const fetchEmployeesByDept = async (deptName) => {
     if (!deptName) return [];
+    
+    if (cachedAllEmployees.current) {
+        const mapped = processEmployeeData(cachedAllEmployees.current, deptName);
+        setFormData(prev => ({ ...prev, bang_kh: mapped }));
+        return mapped;
+    }
+
     setIsFetchingEmp(true);
     try {
       const response = await fetch(EMP_API_URL, { headers: { 'Authorization': TOKEN } });
       const result = await response.json();
       const allDepts = result.message || result;
-      const actualKey = Object.keys(allDepts).find(k => k.trim().toUpperCase() === deptName.trim().toUpperCase());
-      const employees = allDepts[actualKey] || [];
-      const mapped = employees.filter(e => e.ma_nv).map(e => ({
-        ma_nv: e.ma_nv,
-        ho_va_ten: e.ho_va_ten,
-        plannedDays: {} 
-      }));
+      
+      cachedAllEmployees.current = allDepts; 
+
+      const mapped = processEmployeeData(allDepts, deptName);
       setFormData(prev => ({ ...prev, bang_kh: mapped }));
       return mapped;
     } catch (err) { console.error(err); return []; }
@@ -142,7 +182,8 @@ export default function KeHoachDanhGiaNoiBo() {
                 trang_thai: item.trang_thai || '',
                 thuc_te: item.thuc_te || '',
                 danh_gia: item.danh_gia || '',
-                ly_do_ng2: item.ly_do_ng2 || ''
+                ly_do_ng2: item.ly_do_ng2 || '',
+                anh_kp: item.anh_kp || '' 
               };
             }
           });
@@ -166,26 +207,46 @@ export default function KeHoachDanhGiaNoiBo() {
     if (unit) { fetchEmployeesByDept(unit); }
   };
 
-  const fetchRecords = async () => {
+  const fetchRecords = async (deptToLoad = null, monthToLoad = null) => {
     setIsLoadingList(true);
     try {
       const stored = localStorage.getItem('employee');
-      let currentUnit = stored ? JSON.parse(stored).bo_phan : "";
+      let maNv = "";
+      let currentUnit = "";
 
-      const response = await fetch(`${API_URL}?limit_page_length=50&fields=["name","thang","bo_phan"]&order_by=creation desc`, { 
-        headers: { 'Authorization': TOKEN } 
-      });
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        maNv = parsed.ma_nv || parsed.manv || "";
+        setCurrentUserMaNv(maNv);
+
+        if (maNv === ADMIN_ID) {
+            // ADMIN mặc định tải bộ phận Cải tiến
+            currentUnit = deptToLoad || formData.bo_phan || "Cải tiến";
+        } else {
+            currentUnit = parsed.bo_phan || parsed.phong_ban || "";
+        }
+      }
+
+      let url = `${API_URL}?limit_page_length=50&fields=["name","thang","bo_phan"]&order_by=creation desc`;
+      if (currentUnit) {
+          const filterParam = JSON.stringify([["bo_phan", "=", currentUnit]]);
+          url += `&filters=${encodeURIComponent(filterParam)}`;
+      }
+
+      const response = await fetch(url, { headers: { 'Authorization': TOKEN } });
       const result = await response.json();
       
       if (result.data) {
-        const filteredData = currentUnit ? result.data.filter(item => item.bo_phan === currentUnit) : result.data;
-        setServerData(filteredData);
+        setServerData(result.data);
 
-        const currentMonth = new Date().getMonth() + 1;
-        const currentMonthRecord = filteredData.find(item => item.thang === currentMonth);
+        const targetMonth = monthToLoad || formData.thang || new Date().getMonth() + 1;
+        const currentMonthRecord = result.data.find(item => item.thang === targetMonth);
 
-        if (currentMonthRecord) { handleSelectHistory(currentMonthRecord.name); } 
-        else { handleAddNew(currentUnit, currentMonth); }
+        if (currentMonthRecord) { 
+            handleSelectHistory(currentMonthRecord.name); 
+        } else { 
+            handleAddNew(currentUnit, targetMonth); 
+        }
       }
     } catch (err) { console.error(err); setIsLoadingList(false); }
   };
@@ -199,6 +260,11 @@ export default function KeHoachDanhGiaNoiBo() {
     else { handleAddNew(formData.bo_phan, newMonth); }
   };
 
+  const handleAdminDeptChange = (e) => {
+      const newDept = e.target.value;
+      fetchRecords(newDept, formData.thang); 
+  };
+
   const handleCellClick = (rowIndex, day) => {
     const row = formData.bang_kh[rowIndex];
     const isPlanned = !!row.plannedDays[day];
@@ -209,7 +275,7 @@ export default function KeHoachDanhGiaNoiBo() {
         delete newBangKh[rowIndex].plannedDays[day]; 
       } else {
         newBangKh[rowIndex].plannedDays[day] = { 
-          danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: '', bien_phap: '', ma_ld: '', han_dinh: '', trang_thai: '', thuc_te: '', danh_gia: '', ly_do_ng2: '' 
+          danh_gia_tinh_trang: '', vi_tri: '', van_de: '', anh: '', bien_phap: '', ma_ld: '', han_dinh: '', trang_thai: '', thuc_te: '', danh_gia: '', ly_do_ng2: '', anh_kp: '' 
         }; 
       }
       setFormData(prev => ({ ...prev, bang_kh: newBangKh }));
@@ -217,7 +283,7 @@ export default function KeHoachDanhGiaNoiBo() {
       if (isPlanned) {
         const cellData = row.plannedDays[day];
         const stored = localStorage.getItem('employee');
-        const currentUserMaNv = stored ? JSON.parse(stored).ma_nv : '';
+        const currentUserMaNvData = stored ? JSON.parse(stored).ma_nv : '';
 
         setEvalModal({
           isOpen: true, rowIndex, day,
@@ -226,7 +292,7 @@ export default function KeHoachDanhGiaNoiBo() {
           van_de: cellData.van_de || '',
           anh: cellData.anh || '',
           bien_phap: cellData.bien_phap || '',
-          ma_ld: cellData.ma_ld || currentUserMaNv, 
+          ma_ld: cellData.ma_ld || currentUserMaNvData, 
           han_dinh: cellData.han_dinh || '',
           file: null
         });
@@ -267,7 +333,7 @@ export default function KeHoachDanhGiaNoiBo() {
 
       let computedTrangThai = '';
       if (evalModal.danh_gia_tinh_trang === 'NG') {
-        computedTrangThai = 'Chờ nhân viên đánh giá';
+        computedTrangThai = 'Chờ nhân viên xử lý';
       } else if (evalModal.danh_gia_tinh_trang === 'OK') {
         computedTrangThai = 'Đã hoàn thiện';
       }
@@ -317,7 +383,8 @@ export default function KeHoachDanhGiaNoiBo() {
             trang_thai: data.trang_thai || '',
             thuc_te: data.thuc_te || '',
             danh_gia: data.danh_gia || '',
-            ly_do_ng2: data.ly_do_ng2 || ''
+            ly_do_ng2: data.ly_do_ng2 || '',
+            anh_kp: data.anh_kp || '' 
           });
         });
       });
@@ -348,7 +415,6 @@ export default function KeHoachDanhGiaNoiBo() {
     }
   };
 
-  // --- 9. XỬ LÝ LƯU BIỆN PHÁP TỪ POPUP LỊCH SỬ ---
   const handleSaveFromChild = async (updatedItem) => {
     const newBangKh = [...formData.bang_kh];
     const empIndex = newBangKh.findIndex(e => e.ma_nv === updatedItem.ma_nv);
@@ -359,12 +425,28 @@ export default function KeHoachDanhGiaNoiBo() {
       if (newBangKh[empIndex].plannedDays[dayInt]) {
           newBangKh[empIndex].plannedDays[dayInt] = {
             ...newBangKh[empIndex].plannedDays[dayInt],
-            bien_phap: updatedItem.bien_phap,
-            ma_ld: updatedItem.ma_ld,
-            han_dinh: updatedItem.han_dinh,
-            // 💡 BỔ SUNG CẬP NHẬT TRẠNG THÁI VÀO ĐÂY
-            trang_thai: updatedItem.trang_thai 
+            trang_thai: "Đã hoàn thiện", 
+            danh_gia: updatedItem.danh_gia_leader,
+            ly_do_ng2: updatedItem.ly_do_ng2_leader
           };
+
+          if (updatedItem.danh_gia_leader === 'NG') {
+             const today = new Date().getDate(); 
+             newBangKh[empIndex].plannedDays[today] = {
+               danh_gia_tinh_trang: 'NG',
+               vi_tri: updatedItem.vi_tri,
+               van_de: `[LÀM LẠI]: ${updatedItem.ly_do_ng2_leader}`,
+               anh: updatedItem.anh_kp || updatedItem.anh, 
+               bien_phap: '',
+               ma_ld: updatedItem.ma_ld,
+               han_dinh: updatedItem.han_dinh_moi_leader, 
+               trang_thai: 'Chờ nhân viên xử lý', 
+               thuc_te: '',
+               danh_gia: '',
+               ly_do_ng2: '',
+               anh_kp: ''
+             };
+          }
       }
     }
     
@@ -378,17 +460,33 @@ export default function KeHoachDanhGiaNoiBo() {
   return (
     <div className="flex h-screen bg-slate-100 p-2 gap-2 overflow-hidden font-sans text-slate-800">
       
-      {/* KHỐI NỘI DUNG CHÍNH */}
       <div className="flex-1 bg-white rounded-lg shadow-lg border border-slate-200 flex flex-col overflow-hidden relative">
         <div className="px-4 py-2 border-b flex items-center justify-between bg-white shrink-0 gap-4 shadow-sm z-10">
           <div className="flex items-center gap-4 flex-1">
             <h2 className="text-sm font-black text-slate-800 uppercase border-l-4 border-blue-600 pl-3 tracking-tighter shrink-0">
               KẾ HOẠCH ĐÁNH GIÁ 5S
             </h2>
-            <div className="flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Bộ phận:</span>
-                <span className="text-[11px] font-black text-blue-600 uppercase tracking-tight italic">{formData.bo_phan || "..."}</span>
-            </div>
+            
+            {currentUserMaNv === ADMIN_ID ? (
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] font-black text-orange-500 uppercase tracking-widest">Admin Xem BP:</span>
+                <select 
+                  value={formData.bo_phan} 
+                  onChange={handleAdminDeptChange}
+                  className="border border-orange-300 bg-orange-50 text-orange-700 rounded px-2 py-0.5 text-[11px] font-black uppercase outline-none cursor-pointer focus:ring-1 focus:ring-orange-400"
+                >
+                  {ADMIN_DEPARTMENTS.map(dept => (
+                    <option key={dept} value={dept}>{dept}</option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+                  <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Bộ phận:</span>
+                  <span className="text-[11px] font-black text-blue-600 uppercase tracking-tight italic">{formData.bo_phan || "..."}</span>
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Kỳ:</span>
                 <select 
@@ -435,7 +533,7 @@ export default function KeHoachDanhGiaNoiBo() {
                   disabled={isSaving || isFetchingEmp} 
                   className="bg-blue-600 text-white px-6 py-1.5 rounded-md font-black text-xs hover:bg-blue-700 active:scale-95 disabled:opacity-50 transition-all shadow-md shadow-blue-100"
               >
-                  {isSaving ? "ĐANG LƯU..." : selectedRecordName ? "LƯU KẾ HOẠCH" : "TẠO KẾ HOẠCH"}
+                {isSaving ? "ĐANG LƯU..." : selectedRecordName ? "LƯU KẾ HOẠCH" : "TẠO KẾ HOẠCH"}
               </button>
             )}
           </div>
@@ -494,9 +592,9 @@ export default function KeHoachDanhGiaNoiBo() {
                         }
                         
                         if (isPlanningMode) {
-                           cellClass += " hover:opacity-70 cursor-pointer border border-dashed border-slate-300";
+                            cellClass += " hover:opacity-70 cursor-pointer border border-dashed border-slate-300";
                         } else if (isPlanned) {
-                           cellClass += " cursor-pointer hover:ring-2 hover:ring-blue-400 hover:z-10 relative";
+                            cellClass += " cursor-pointer hover:ring-2 hover:ring-blue-400 hover:z-10 relative";
                         }
 
                         return (
@@ -526,7 +624,6 @@ export default function KeHoachDanhGiaNoiBo() {
         </div>
       </div>
 
-      {/* POPUP ĐÁNH GIÁ (Của Nhân Viên) */}
       {evalModal.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-fade-in max-h-screen">

@@ -1,8 +1,23 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import Select from "react-select";
 import { boPhanOptions } from "./data";
+
+// Danh sách tùy chọn chi tiết cho ô Chi phí
+const chiPhiOptions = [
+  { value: 0, label: "0 (Không giảm chi phí)" },
+  { value: 1, label: "1 (< 500.000 vnđ/tháng)" },
+  { value: 2, label: "2 (500.000 - dưới 1 triệu vnđ/tháng)" },
+  { value: 4, label: "4 (1 triệu - dưới 2 triệu vnđ/tháng)" },
+  { value: 6, label: "6 (2 triệu - dưới 3 triệu vnđ/tháng)" },
+  { value: 10, label: "10 (3 triệu - dưới 5 triệu vnđ/tháng)" },
+  { value: 15, label: "15 (5 triệu - dưới 7 triệu vnđ/tháng)" },
+  { value: 20, label: "20 (7 triệu - dưới 10 triệu vnđ/tháng)" },
+  { value: 25, label: "25 (10 triệu - dưới 15 triệu vnđ/tháng)" },
+  { value: 35, label: "35 (15 triệu - dưới 20 triệu vnđ/tháng)" },
+  { value: 40, label: "40 (≥ 20 triệu vnđ/tháng)" },
+];
 
 const AddKz = () => {
   const [formData, setFormData] = useState({
@@ -50,6 +65,12 @@ const AddKz = () => {
   const [tempImg, setTempImg] = useState({ anh_truoc: "", anh_sau: "" });
   const [nvOpt, setNvOpt] = useState([]);
 
+  // State quản lý Modal và Zoom ảnh
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [activePasteField, setActivePasteField] = useState("");
+  const pasteRef = useRef(null);
+
   const isDone = formData.done === 1;
 
   const navigate = useNavigate();
@@ -62,6 +83,39 @@ const AddKz = () => {
     }));
     fetchNv();
   }, []);
+
+  useEffect(() => {
+    const handlePaste = async (e) => {
+      if (!activePasteField) return;
+
+      const items = e.clipboardData?.items;
+      if (!items) return;
+
+      for (let item of items) {
+        if (item.type.indexOf("image") !== -1) {
+          const file = item.getAsFile();
+
+          if (file) {
+            try {
+              await uploadImage(file, activePasteField);
+              toast.success("Dán ảnh thành công!");
+            } catch (err) {
+              console.error(err);
+              toast.error("Dán ảnh thất bại!");
+            }
+          }
+
+          break;
+        }
+      }
+    };
+
+    window.addEventListener("paste", handlePaste);
+
+    return () => {
+      window.removeEventListener("paste", handlePaste);
+    };
+  }, [activePasteField]);
 
   const fetchNv = async () => {
     try {
@@ -143,6 +197,11 @@ const AddKz = () => {
     setFormData(updatedForm);
   };
 
+  const handleResize = (e) => {
+    e.target.style.height = "auto";
+    e.target.style.height = `${e.target.scrollHeight}px`;
+  };
+
   const getRank = (total) => {
     if (total <= 2) return "A";
     if (total <= 10) return "B";
@@ -185,6 +244,11 @@ const AddKz = () => {
         toast.error(`Vui lòng nhập đầy đủ thông tin !`);
         return;
       }
+    }
+
+    if (formData.rank === "") {
+      toast.error("Chưa điền số điểm !");
+      return;
     }
 
     if (
@@ -248,10 +312,8 @@ const AddKz = () => {
     }
   };
 
-
-
   return (
-    <div className=" mx-auto p-6 bg-white rounded shadow space-y-2">
+    <div className=" mx-auto p-6 bg-white rounded shadow space-y-2 relative">
       <div className="flex justify-between">
         <Link to="/kaizen">
           <svg
@@ -463,36 +525,66 @@ const AddKz = () => {
           <label className="block font-medium">
             Ảnh trước cải tiến <span className="text-red-500">*</span>:
           </label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => uploadImage(e.target.files[0], "anh_truoc")}
-          />
-          {tempImg.anh_truoc && (
-            <img
-              src={`https://apps.htmp.vn:445/temp-kaizen/${tempImg.anh_truoc}`}
-              alt="Ảnh trước"
-              className="h-20 mt-2"
+
+          <div
+            onClick={() => setActivePasteField("anh_truoc")}
+            className={`border-2 border-dashed rounded p-3 cursor-pointer transition ${
+              activePasteField === "anh_truoc"
+                ? "border-blue-500 bg-blue-50"
+                : "border-gray-300"
+            }`}
+          >
+            <div className="text-sm text-gray-500 mb-2">
+              Click vào đây rồi Ctrl + V để dán ảnh
+            </div>
+
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => uploadImage(e.target.files[0], "anh_truoc")}
             />
-          )}
+
+            {tempImg.anh_truoc && (
+              <img
+                src={`https://apps.htmp.vn:445/temp-kaizen/${tempImg.anh_truoc}`}
+                alt="Ảnh trước"
+                className="h-20 mt-2"
+              />
+            )}
+          </div>
         </div>
 
         <div>
           <label className="block font-medium">
             Ảnh sau cải tiến <span className="text-red-500">*</span>:
           </label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => uploadImage(e.target.files[0], "anh_sau")}
-          />
-          {tempImg.anh_sau && (
-            <img
-              src={`https://apps.htmp.vn:445/temp-kaizen/${tempImg.anh_sau}`}
-              alt="Ảnh sau"
-              className="h-20 mt-2"
+
+          <div
+            onClick={() => setActivePasteField("anh_sau")}
+            className={`border-2 border-dashed rounded p-3 cursor-pointer transition ${
+              activePasteField === "anh_sau"
+                ? "border-blue-500 bg-blue-50"
+                : "border-gray-300"
+            }`}
+          >
+            <div className="text-sm text-gray-500 mb-2">
+              Click vào đây rồi Ctrl + V để dán ảnh
+            </div>
+
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => uploadImage(e.target.files[0], "anh_sau")}
             />
-          )}
+
+            {tempImg.anh_sau && (
+              <img
+                src={`https://apps.htmp.vn:445/temp-kaizen/${tempImg.anh_sau}`}
+                alt="Ảnh sau"
+                className="h-20 mt-2"
+              />
+            )}
+          </div>
         </div>
       </div>
 
@@ -505,8 +597,10 @@ const AddKz = () => {
             name="van_de"
             value={formData.van_de}
             onChange={handleChange}
+            onInput={handleResize}
+            rows={2}
             placeholder="Vấn đề"
-            className="p-2 w-full border rounded"
+            className="p-2 w-full border rounded resize-none overflow-hidden"
           />
         </div>
         <div>
@@ -517,8 +611,10 @@ const AddKz = () => {
             name="giai_phap"
             value={formData.giai_phap}
             onChange={handleChange}
+            onInput={handleResize}
+            rows={2}
             placeholder="Giải pháp"
-            className="p-2 w-full border rounded"
+            className="p-2 w-full border rounded resize-none overflow-hidden"
           />
         </div>
       </div>
@@ -586,8 +682,10 @@ const AddKz = () => {
             name="loi_ich"
             value={formData.loi_ich}
             onChange={handleChange}
+            onInput={handleResize}
+            rows={2}
             placeholder=""
-            className="p-2 w-full border rounded"
+            className="p-2 w-full border rounded resize-none overflow-hidden"
           />
         </div>
         <div>
@@ -640,26 +738,37 @@ const AddKz = () => {
           </select>
         </div>
       </div>
+
       <div className="grid grid-cols-5 gap-4">
-        <div className="flex items-center gap-1">
-          <div>Chi phí: </div>
-          <select
-            disabled={!isDone}
-            name="chi_phi"
-            value={formData.chi_phi}
-            onChange={handleChange}
-            className="p-2 w-full border rounded"
+        {/* Khối Chi Phí có chứa nút Xem chi tiết */}
+        <div className="flex flex-col justify-start">
+          <div className="flex items-center gap-1">
+            <div>Chi phí: </div>
+            <select
+              disabled={!isDone}
+              name="chi_phi"
+              value={formData.chi_phi}
+              onChange={handleChange}
+              className="p-2 w-full border rounded"
+            >
+              {chiPhiOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {/* Nút bấm mở modal */}
+          <span
+            onClick={() => setIsModalOpen(true)}
+            className="text-blue-500 underline text-sm mt-1 ml-auto cursor-pointer hover:text-blue-700 transition-colors"
           >
-            {[0, 1, 2, 4, 6, 10, 15, 20, 25, 35, 40].map((val) => (
-              <option key={val} value={val}>
-                {val}
-              </option>
-            ))}
-          </select>
+            Xem chi tiết
+          </span>
         </div>
 
-        <div className="flex items-center gap-1">
-          <div>Nhân sự: </div>
+        <div className="flex items-start gap-1 mt-1">
+          <div className="mt-1">Nhân sự: </div>
           <select
             disabled={!isDone}
             name="nhan_su"
@@ -675,8 +784,8 @@ const AddKz = () => {
           </select>
         </div>
 
-        <div className="flex items-center gap-1">
-          <div>Sáng tạo: </div>
+        <div className="flex items-start gap-1 mt-1">
+          <div className="mt-1">Sáng tạo: </div>
           <select
             disabled={!isDone}
             name="sang_tao"
@@ -691,8 +800,8 @@ const AddKz = () => {
             ))}
           </select>
         </div>
-        <div className="flex items-center gap-1">
-          <div>Nỗ lực: </div>
+        <div className="flex items-start gap-1 mt-1">
+          <div className="mt-1">Nỗ lực: </div>
           <select
             disabled={!isDone}
             name="no_luc"
@@ -707,8 +816,8 @@ const AddKz = () => {
             ))}
           </select>
         </div>
-        <div className="flex items-center gap-1">
-          <div>Phạm vi: </div>
+        <div className="flex items-start gap-1 mt-1">
+          <div className="mt-1">Phạm vi: </div>
           <select
             disabled={!isDone}
             name="pham_vi"
@@ -729,6 +838,52 @@ const AddKz = () => {
         <div>Tổng điểm: {formData.total}</div>
         <div>Rank: {formData.rank}</div>
       </div>
+
+      {/* MODAL HIỂN THỊ ẢNH VỚI ZOOM */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70 transition-opacity p-4"
+          onClick={() => {
+            setIsModalOpen(false);
+            setIsZoomed(false); // Reset zoom khi đóng
+          }}
+        >
+          <div
+            className="relative bg-white rounded-lg shadow-xl max-w-5xl w-full max-h-[90vh] overflow-auto flex flex-col"
+            onClick={(e) => e.stopPropagation()} // Click vào nền trắng không bị đóng modal
+          >
+            {/* Thanh tiêu đề chứa nút Đóng cố định bên trên */}
+            <div className="sticky top-0 right-0 w-full flex justify-end p-2 bg-white/90 z-10 border-b border-gray-100">
+              <button
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setIsZoomed(false);
+                }}
+                className="bg-red-500 hover:bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold"
+              >
+                &times;
+              </button>
+            </div>
+
+            {/* Vùng chứa ảnh với logic thay đổi con trỏ và kích thước */}
+            <div className="p-4 w-full flex justify-center items-start overflow-auto">
+              <img
+                src="/tieuchimoi.png"
+                alt="Tiêu chí đánh giá"
+                className={`transition-all duration-300 origin-top ${
+                  isZoomed
+                    ? "cursor-zoom-out w-[200%] sm:w-[150%] max-w-none"
+                    : "cursor-zoom-in w-full max-w-full"
+                }`}
+                onClick={(e) => {
+                  e.stopPropagation(); // Ngăn sự kiện click lan ra ngoài
+                  setIsZoomed(!isZoomed);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

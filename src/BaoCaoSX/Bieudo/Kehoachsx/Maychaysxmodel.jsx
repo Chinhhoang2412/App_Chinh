@@ -57,7 +57,7 @@ export default function Maychaysxmodel({ isOpen, onClose }) {
       
       try {
         const requests = days.map(day => 
-           fetch(`https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.baocaosx.get_daily_aggregated_report?report_date=${day}`, {
+           fetch(`http://apps.htmp.vn:8000/api/method/ql_cong_viec_htmp.api.baocaosx.get_daily_aggregated_report?report_date=${day}`, {
              headers: { 'Authorization': `token ${API_TOKEN}` }
            }).then(res => res.json().then(data => ({ day, data })))
         );
@@ -149,10 +149,8 @@ export default function Maychaysxmodel({ isOpen, onClose }) {
 
                         return (
                            <div key={col.key} className="flex flex-col items-center justify-end h-full w-1/3 relative group/col">
-                              <div className="w-full flex justify-center mb-1 h-3 items-end">
-                                <span className="text-[10px] font-bold text-gray-800 leading-none">
-                                  {colTotal}
-                                </span>
+                              <div className="w-full flex justify-center mb-1">
+                                <span className="text-[10px] font-bold text-gray-800 opacity-0 group-hover/col:opacity-100 transition-opacity">{colTotal > 0 ? colTotal : ''}</span>
                               </div>
                               <div className="w-full flex flex-col-reverse justify-start bg-gray-100 rounded-sm overflow-hidden h-full shadow-inner relative">
                                 {segments.map((seg, i) => {

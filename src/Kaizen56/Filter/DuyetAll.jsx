@@ -14,6 +14,7 @@ const DuyetAll = () => {
   const [bpFilter, setBpFilter] = useState("");
   const [rankFilter, setRankFilter] = useState("");
   const [pbFilterFull, setPbFilterFull] = useState("");
+  const [chuDeFilter, setChuDeFilter] = useState("");
 
   useEffect(() => {
     const stored = localStorage.getItem("employee");
@@ -199,7 +200,11 @@ const DuyetAll = () => {
       rankFilter.trim() === "" ||
       item.rank?.toLowerCase().includes(rankFilter.toLowerCase());
 
-    return trangThaiOk && maNvOk && bpOk && pbFullOk && rankOk;
+    const chuDeOk =
+      chuDeFilter.trim() === "" ||
+      item.chu_de?.toLowerCase().includes(chuDeFilter.toLowerCase());
+
+    return trangThaiOk && maNvOk && bpOk && pbFullOk && rankOk && chuDeOk;
   });
 
   const exportToExcel = () => {
@@ -242,7 +247,7 @@ const DuyetAll = () => {
 
   return (
     <div>
-      <div className="mb-4 flex gap-4">
+      <div className="mb-2 flex gap-2 items-center">
         <div className="flex items-center gap-2">
           <label>Từ:</label>
           <input
@@ -270,7 +275,7 @@ const DuyetAll = () => {
           placeholder="Lọc mã nv"
           value={maNvFilter}
           onChange={(e) => setMaNvFilter(e.target.value)}
-          className="border border-black rounded px-2 py-1"
+          className="border w-1/2 border-black rounded px-2 py-1"
         />
 
         <input
@@ -278,7 +283,7 @@ const DuyetAll = () => {
           placeholder="Lọc bộ phận"
           value={bpFilter}
           onChange={(e) => setBpFilter(e.target.value)}
-          className="border border-black rounded px-2 py-1"
+          className="border w-1/2 border-black rounded px-2 py-1"
         />
 
         <input
@@ -286,7 +291,7 @@ const DuyetAll = () => {
           placeholder="Lọc phòng ban"
           value={pbFilterFull}
           onChange={(e) => setPbFilterFull(e.target.value)}
-          className="border border-black rounded px-2 py-1"
+          className="border w-1/2 border-black rounded px-2 py-1"
         />
 
         <input
@@ -294,7 +299,15 @@ const DuyetAll = () => {
           placeholder="Lọc rank"
           value={rankFilter}
           onChange={(e) => setRankFilter(e.target.value)}
-          className="border border-black rounded px-2 py-1"
+          className="border w-1/2 border-black rounded px-2 py-1"
+        />
+
+        <input
+          type="text"
+          placeholder="Lọc chủ đề"
+          value={chuDeFilter}
+          onChange={(e) => setChuDeFilter(e.target.value)}
+          className="border w-1/2 border-black rounded px-2 py-1"
         />
 
         <button
@@ -312,7 +325,7 @@ const DuyetAll = () => {
         <button
           disabled={Object.values(checkedItems).filter(Boolean).length === 0}
           onClick={handleReject}
-          className={`px-4 py-2 rounded ml-2 ${
+          className={`px-4 py-2 rounded  ${
             Object.values(checkedItems).filter(Boolean).length > 0
               ? "bg-red-500 text-white"
               : "bg-gray-300 text-gray-600 cursor-not-allowed"
@@ -320,7 +333,7 @@ const DuyetAll = () => {
         >
           Trả lại
         </button>
-        <div className="font-semibold mb-2 ">Tổng: {filteredData.length}</div>
+        <div className="font-semibold ">Tổng:{filteredData.length}</div>
       </div>
       <table className="w-full border-collapse">
         <thead>
@@ -425,7 +438,13 @@ const DuyetAll = () => {
 
       {/* Hiển thị chi tiết Kaizen */}
       {selectedName && (
-        <ChitietKz name={selectedName} onClose={() => setSelectedName(null)} />
+        <ChitietKz
+          name={selectedName}
+          onClose={() => {
+            setSelectedName(null);
+            fetchData();
+          }}
+        />
       )}
     </div>
   );

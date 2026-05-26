@@ -12,7 +12,6 @@ const CheckAll = () => {
   const [selectedName, setSelectedName] = useState(null);
 
   const [filterMaNv, setFilterMaNv] = useState("");
-  const [filterBoPhan, setFilterBoPhan] = useState("");
   const [filterRank, setFilterRank] = useState("");
   const [filterPhongBan, setFilterPhongBan] = useState("");
 
@@ -40,16 +39,13 @@ const CheckAll = () => {
         const matchMaNv = item.ma_nv
           ?.toLowerCase()
           .includes(filterMaNv.toLowerCase());
-        const matchBoPhan = item.bo_phan
-          ?.toLowerCase()
-          .includes(filterBoPhan.toLowerCase());
         const matchRank = item.rank
           ?.toLowerCase()
           .includes(filterRank.toLowerCase());
         const matchPhongBan = item.phong_ban
           ?.toLowerCase()
           .includes(filterPhongBan.toLowerCase());
-        return matchMaNv && matchBoPhan && matchRank && matchPhongBan;
+        return matchMaNv && matchRank && matchPhongBan;
       })
       .sort((a, b) => {
         // Trả lại lên trước
@@ -59,7 +55,7 @@ const CheckAll = () => {
       });
 
     setData(filtered);
-  }, [originalData, filterMaNv, filterBoPhan, filterRank]);
+  }, [originalData, filterMaNv, filterPhongBan, filterRank]);
 
   const fetchData = async () => {
     const filters = JSON.stringify([
