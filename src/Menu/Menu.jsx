@@ -20,6 +20,7 @@ import {
   faTriangleExclamation,
   faClipboardCheck,
   faCar,
+  faUtensils,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Card, Typography } from "antd";
@@ -266,6 +267,14 @@ const Menu = () => {
       icon: faClipboardCheck,
       to: "/ql-bhld", // Đã sửa route chuẩn
       tone: "blue",
+    },
+  
+  {
+      key: "datcom", // Đã sửa key cho khỏi trùng với tồn kho
+      title: "Đặt cơm",
+      icon: faUtensils,
+      to: "/dat-com", // Đã sửa route chuẩn
+      tone: "green",
     },
   ];
 

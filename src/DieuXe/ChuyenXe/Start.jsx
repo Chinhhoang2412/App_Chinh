@@ -39,7 +39,6 @@ const Start = () => {
     setLoading(true);
     try {
       let filters = [["status", "=", "Khởi tạo"]];
-
       if (filterBienSo) {
         filters.push(["bien_so", "like", `%${filterBienSo}%`]);
       }
@@ -53,7 +52,7 @@ const Start = () => {
       }
 
       const res = await axios.get(
-        `${BASE_URL}/Chuyen xe?fields=["name","ten","ctm_dau","ctm_cuoi","bien_so","loai_xe","ma_tx","ho_ten_tx","status","yeu_cau"]&filters=${JSON.stringify(
+        `${BASE_URL}/Chuyen xe?fields=["name","ten","ctm_dau","ctm_cuoi","bien_so","loai_xe","ma_tx","ho_ten_tx","status","yeu_cau","tg_bd","tg_kt"]&filters=${JSON.stringify(
           filters
         )}`,
         {
@@ -66,6 +65,14 @@ const Start = () => {
       message.error("Lỗi load dữ liệu");
     }
     setLoading(false);
+  };
+
+  const formatDateTimeVN = (value) => {
+    if (!value) return "";
+    return new Date(value).toLocaleString("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour12: false,
+    });
   };
 
   useEffect(() => {
@@ -217,7 +224,8 @@ const Start = () => {
                 <div className="font-semibold">{item.ten}</div>
                 <div>🚗 {item.bien_so}</div>
                 <div>👨‍✈️ {item.ho_ten_tx}</div>
-
+                <div>Bắt đầu: {formatDateTimeVN(item.tg_bd)}</div>
+                <div>Kết thúc (dự kiến): {formatDateTimeVN(item.tg_kt)}</div>
                 <Button
                   type="primary"
                   className="mt-2 w-full"

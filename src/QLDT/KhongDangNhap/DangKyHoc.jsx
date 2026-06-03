@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 // --- Environment Variables ---
 // Chuyển các URL và Token ra đây để dễ quản lý
-const API_BASE_URL = "https://apps.htmp.vn:444/api/resource";
+const API_BASE_URL = "http://apps.htmp.vn:8000/api/resource";
 const TOKEN = "token 422e900aa1fee43:d0cc88ed0f4c948";
 const EMPLOYEE_API_URL = "https://ungdung.htmp.vn/api/dsnvall/";
 

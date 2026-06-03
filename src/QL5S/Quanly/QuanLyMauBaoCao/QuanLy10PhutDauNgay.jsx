@@ -7,9 +7,7 @@ const TOKEN = "token 422e900aa1fee43:d0cc88ed0f4c948";
 const DOCTYPE_NAME = "CS 5s 10 phut dau ngay";
 const API_DSNV = "https://ungdung.htmp.vn/api/dsnvall";
 const API_HISTORY = "https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.5s1.get_employee_5s_history"; 
-
-// --- CẬP NHẬT ĐÚNG ĐƯỜNG DẪN API PORT 8000 CỦA BẠN ---
-const API_EMP_LIST = "http://apps.htmp.vn:8000/api/method/ql_cong_viec_htmp.api.5s1.get_employee_list_by_dept";
+const API_EMP_LIST = "https://apps.htmp.vn:44/api/method/ql_cong_viec_htmp.api.5s1.get_employee_list";
 
 // --- CẤU HÌNH QUYỀN ADMIN ---
 const ADMIN_ID = "HP3804";

@@ -6,7 +6,7 @@ import DangKyHoc from "./DangKyHoc";
 import LichSuHoc from "./HoSoNhanVien/LichSuHoc";
 
 const API_TOKEN = "token 422e900aa1fee43:d0cc88ed0f4c948";
-const API_BASE_URL = "https://apps.htmp.vn:444/api/resource/HCNS%20-%20QL%20Nhan%20su";
+const API_BASE_URL = "http://apps.htmp.vn:8000/api/resource/HCNS%20-%20QL%20Nhan%20su";
 
 export default function GiaoDienChinh() {
   const [inputValue, setInputValue] = useState("");

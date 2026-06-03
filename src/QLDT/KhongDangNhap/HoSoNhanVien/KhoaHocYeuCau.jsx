@@ -80,7 +80,7 @@ export default function KhoaHocYeuCau({ maNv, lichSuHocTap, onStatsUpdate }) {
                     let allPrograms = trainingProgramsCache;
                     if (!allPrograms) {
                         const programRes = await fetch(
-                            `https://apps.htmp.vn:444/api/resource/Bang%20chuong%20trinh%20hoc%20theo%20cap%20bac?fields=["chuc_danh","ma_kh","ten_kh"]&limit=500`,
+                            `http://apps.htmp.vn:8000/api/resource/Bang%20chuong%20trinh%20hoc%20theo%20cap%20bac?fields=["chuc_danh","ma_kh","ten_kh"]&limit=500`,
                             { headers: { Authorization: API_TOKEN } }
                         );
                         if (!programRes.ok) throw new Error("Không thể tải chương trình học.");

@@ -3,11 +3,12 @@ import * as XLSX from "xlsx";
 import { Header, PeriodicLayout, IncidentLayout } from "./EmployeeList";
 import MonthlySummaryModal from "./MonthlySummaryModal";
 import UserGuideModal from "./UserGuideModal";
+import BhldChartTab from "./BhldChartTab";
 
-const BASE_URL = import.meta.env.VITE_FRAPPE_BASE_URL || "http://apps.htmp.vn:8000";
+const BASE_URL = import.meta.env.VITE_FRAPPE_BASE_URL || "https://apps.htmp.vn:444";
 const FRAPPE_TOKEN = import.meta.env.VITE_FRAPPE_TOKEN || "1c6c1800fe02123:728304d81036733"; 
 const PAGE_SIZE = 50;
-const CACHE_TTL_MS = 1 * 60 * 1000;
+const CACHE_TTL_MS = 2 * 60 * 1000;
 const NO_NEED_STATUS = "Không có nhu cầu";
 const MAX_IMPORT_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
 const MAX_IMPORT_ROWS = 5000;
@@ -36,7 +37,7 @@ const emptyIncidentRow = {
 };
 
 export default function BhldMain() {
-  const [tab, setTab] = useState("incident");
+  const [tab, setTab] = useState("periodic");
   const [month, setMonth] = useState(getCurrentMonth());
   const [dashboardEmployees, setDashboardEmployees] = useState([]);
   const [employeeList, setEmployeeList] = useState([]);
@@ -58,7 +59,7 @@ const [actionLoading, setActionLoading] = useState(false);
   const [syncingHr, setSyncingHr] = useState(false);
   const [incidentRows, setIncidentRows] = useState([{ ...emptyIncidentRow }]);
   const [lastBatch, setLastBatch] = useState(null);
-  const [isHCNS, setIsHCNS] = useState(null);
+  const [canAccessBhld, setCanAccessBhld] = useState(null);
 
   // States quản lý Modal 
   const [summaryData, setSummaryData] = useState([]);
@@ -70,6 +71,11 @@ const [actionLoading, setActionLoading] = useState(false);
   const [importIssues, setImportIssues] = useState([]);
   const [importIssuesModalOpen, setImportIssuesModalOpen] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const [departmentOptions, setDepartmentOptions] = useState([]);
+  const [departmentFilter, setDepartmentFilter] = useState("");
+  const [periodicStatusFilter, setPeriodicStatusFilter] = useState("");
+  const [departmentPreview, setDepartmentPreview] = useState(null);
+  const [departmentPreviewOpen, setDepartmentPreviewOpen] = useState(false);
 
   const importFileRef = useRef(null);
 const periodicRequestRef = useRef(0);
@@ -89,11 +95,24 @@ const debouncedSearch = useDebounce(search, 400);
 
   const selectedEmployeeKey = getEmployeeKey(selectedEmployee);
   const isBusy = listLoading || detailLoading || actionLoading || syncingHr;
+  const scrollToTop = () => {
+  setTimeout(() => {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }, 100);
+};
+
+useEffect(() => {
+  if (!notice) return;
+  scrollToTop();
+}, [notice]);
 useEffect(() => {
   const stored = localStorage.getItem("employee");
 
   if (!stored) {
-    setIsHCNS(false);
+    setCanAccessBhld(false);
     return;
   }
 
@@ -106,18 +125,42 @@ useEffect(() => {
     const isHcnsUser =
       boPhan === "hcns" || phongBan.includes("hành chính nhân sự");
 
-    setIsHCNS(isHcnsUser);
+    const isItUser =
+      boPhan === "it" ||
+      boPhan.includes("công nghệ thông tin") ||
+      phongBan === "it" ||
+      phongBan.includes("công nghệ thông tin");
+
+    setCanAccessBhld(isHcnsUser || isItUser);
   } catch (error) {
     console.error("Không đọc được employee:", error);
-    setIsHCNS(false);
+    setCanAccessBhld(false);
   }
 }, []);
   useEffect(() => {
   if (tab !== "periodic") return;
+
   const keyword = debouncedSearch.trim();
-  const key = `${month}|${periodicPage}|${keyword}`;
-  if (periodicLoadedKey !== key) loadPeriodicList(month, periodicPage, keyword, key);
-}, [tab, month, periodicPage, debouncedSearch, periodicLoadedKey]);
+  const key = `${month}|${periodicPage}|${keyword}|${periodicStatusFilter}`;
+
+  if (periodicLoadedKey !== key) {
+    loadPeriodicList(
+      month,
+      periodicPage,
+      keyword,
+      key,
+      false,
+      periodicStatusFilter
+    );
+  }
+}, [
+  tab,
+  month,
+  periodicPage,
+  debouncedSearch,
+  periodicStatusFilter,
+  periodicLoadedKey,
+]);
 
 useEffect(() => {
   if (tab !== "incident") return;
@@ -128,12 +171,23 @@ useEffect(() => {
 
 useEffect(() => {
   if (tab !== "periodic") return;
-
   loadLatestBatch();
 }, [tab, month]);
-  async function loadPeriodicList(selectedMonth, page = 1, keyword = "", loadedKey = "", forceRefresh = false) {
+
+useEffect(() => {
+  if (tab !== "periodic" && tab !== "chart") return;
+  loadBhldDepartments();
+}, [tab]);
+  async function loadPeriodicList(
+    selectedMonth,
+    page = 1,
+    keyword = "",
+    loadedKey = "",
+    forceRefresh = false,
+    statusFilter = periodicStatusFilter
+  ) {
     const requestId = nextRequestId(periodicRequestRef);
-    const cacheKey = makeDashboardCacheKey(selectedMonth, page, keyword);
+    const cacheKey = makeDashboardCacheKey(selectedMonth, page, keyword, statusFilter);
     if (!forceRefresh) {
       const cached = getDashboardCachePage(cacheKey);
       if (cached) {
@@ -161,6 +215,7 @@ useEffect(() => {
         page,
         page_size: PAGE_SIZE,
         search: keyword || "",
+        status_filter: statusFilter || "",
         force_refresh: forceRefresh ? 1 : 0,
       });
 
@@ -192,7 +247,7 @@ useEffect(() => {
       handleListAfterLoad(employees, keyword, "periodic", shouldAutoSelect);
 
       if (data.has_more) {
-        prefetchNextPeriodicPage({ selectedMonth, page, keyword });
+        prefetchNextPeriodicPage({ selectedMonth, page, keyword, statusFilter });
       }
     } catch (error) {
       if (periodicRequestRef.current === requestId) {
@@ -251,18 +306,20 @@ useEffect(() => {
     }
   }
 
-  function handleSearchChange(value) {
-    setSearch(value);
-    clearSelectedEmployee();
+function handleSearchChange(value) {
+  setSearch(value);
+  clearSelectedEmployee();
 
-    if (tab === "periodic") {
-      setPeriodicPage(1);
-      setPeriodicLoadedKey("");
-    } else {
-      setIncidentPage(1);
-      setIncidentLoadedKey("");
-    }
+  if (tab === "periodic") {
+    setPeriodicPage(1);
+    setPeriodicLoadedKey("");
+  } else {
+    setIncidentPage(1);
+    setIncidentLoadedKey("");
   }
+
+  scrollToTop();
+}
 
   function updateIncidentRow(index, field, value) {
     setIncidentRows((prev) =>
@@ -438,31 +495,88 @@ setNotice(successMsg);
     console.warn("Không tải được đợt cấp phát gần nhất", error);
   }
 }
-  async function handleBulkCreatePeriodic() {
-  const ok = window.confirm(
-    `Bạn có chắc muốn cấp phát hàng loạt toàn bộ BHLĐ định kỳ cho tháng ${month}? Hệ thống sẽ tự động hiển thị danh sách người thiếu size.`
-  );
+async function loadBhldDepartments() {
+  try {
+    const result = await callMethod("ql_cong_viec_htmp.api.bhld.get_bhld_departments");
+    setDepartmentOptions(result.message?.departments || []);
+  } catch (error) {
+    console.warn("Không tải được danh sách bộ phận", error);
+  }
+}
 
-  if (!ok) return;
+function handleDepartmentFilterChange(value) {
+  setDepartmentFilter(value);
+  setDepartmentPreview(null);
+  setDepartmentPreviewOpen(false);
+  clearSelectedEmployee();
+  setPeriodicPage(1);
+  setPeriodicLoadedKey("");
+
+  // Tạm dùng search hiện có để lọc danh sách theo bộ phận, không cần sửa API dashboard.
+  setSearch(value || "");
+  scrollToTop();
+}
+
+function handlePeriodicStatusFilterChange(value) {
+  setPeriodicStatusFilter(value);
+  clearSelectedEmployee();
+  setPeriodicPage(1);
+  setPeriodicLoadedKey("");
+  scrollToTop();
+}
+
+async function handlePreviewDepartmentBulkCreate() {
+  if (!departmentFilter) {
+    return setNotice("Vui lòng chọn bộ phận trước khi cấp phát theo bộ phận.");
+  }
 
   setActionLoading(true);
-  setNotice("Đang xử lý cấp phát hàng loạt. Quá trình này có thể mất chút thời gian...");
-  setLastBatch(null);
+  setNotice("");
 
   try {
     const result = await callMethod(
-      "ql_cong_viec_htmp.api.bhld.bulk_create_periodic_issues",
+      "ql_cong_viec_htmp.api.bhld.preview_periodic_issues_by_department",
+      {
+        month,
+        department: departmentFilter,
+      }
+    );
+
+    setDepartmentPreview(result.message || {});
+    setDepartmentPreviewOpen(true);
+  } catch (error) {
+    setNotice(error.message || "Lỗi xem trước cấp phát theo bộ phận");
+  } finally {
+    setActionLoading(false);
+  }
+}
+
+async function handleConfirmDepartmentBulkCreate() {
+  if (!departmentFilter) {
+    return setNotice("Vui lòng chọn bộ phận trước khi cấp phát.");
+  }
+
+  setActionLoading(true);
+  setNotice(`Đang cấp phát BHLĐ cho bộ phận ${departmentFilter}...`);
+
+  try {
+    const result = await callMethod(
+      "ql_cong_viec_htmp.api.bhld.bulk_create_periodic_issues_by_department",
       {},
       "POST",
       {
         month,
-        request_id: makeClientRequestId("bulk-periodic"),
+        department: departmentFilter,
+        request_id: makeClientRequestId(`bulk-department-${departmentFilter}`),
       }
     );
 
     const data = result.message || {};
-    const successCount = data.employee_count || 0;
     const errors = data.errors || [];
+    const successCount = data.employee_count || 0;
+
+    setDepartmentPreviewOpen(false);
+    setDepartmentPreview(null);
 
     clearEmployeeDataCache();
     clearDashboardCacheByMonth(month);
@@ -472,11 +586,11 @@ setNotice(successMsg);
       setSkippedEmployees(errors);
       setSkippedModalOpen(true);
       setNotice(
-        `Cập nhật hoàn thành một phần: Đã cấp phát thành công cho ${successCount} nhân viên hợp lệ.`
+        `Cấp phát bộ phận ${departmentFilter} hoàn thành một phần: thành công ${successCount} nhân viên, có ${errors.length} nhân viên bị bỏ qua.`
       );
     } else {
       setNotice(
-        `✅ Cấp phát hàng loạt thành công! Đã tạo phiếu phát cho ${successCount} nhân sự hợp lệ. (Mã đợt: ${data.batch_id || "-"})`
+        `✅ Đã cấp phát bộ phận ${departmentFilter}: ${successCount} nhân viên, ${data.row_count || 0} món.`
       );
     }
 
@@ -491,7 +605,7 @@ setNotice(successMsg);
     await reloadCurrentTab(true);
     await loadLatestBatch();
   } catch (error) {
-    setNotice(error.message || "Lỗi hệ thống khi cấp phát hàng loạt");
+    setNotice(error.message || "Lỗi cấp phát theo bộ phận");
   } finally {
     setActionLoading(false);
   }
@@ -568,7 +682,8 @@ function shouldShowPeriodicDashboardRow(row) {
   const label = String(row.status_label || row.ly_do_xu_ly || "");
 
   if (itemCount > 0) return true;
-  if (label === "Đã cấp") return true;
+  // CHÚ Ý DÒNG NÀY: Cho phép "Đã cấp" và "Đã nghỉ việc" được phép hiển thị dù có 0 món đồ
+  if (label === "Đã cấp" || label === "Đã nghỉ việc") return true;
 
   return false;
 }
@@ -716,7 +831,7 @@ async function refreshPeriodicRowsByEmployees(employeeKeys = []) {
 
     updateSelectedDashboardRow(employeeKey, mergedDetail);
 
-    if (!issueItems.length && mergedDetail.status_label !== "Đã cấp") {
+    if (!issueItems.length && !["Đã cấp", "Đã nghỉ việc"].includes(mergedDetail.status_label)) {
       setNotice(
         mergedDetail.display_message ||
           "Nhân viên này chưa đến hạn cấp phát trong tháng đang chọn."
@@ -981,36 +1096,54 @@ function clearEmployeeDataCache(employeeKey = "") {
     setActionLoading(false);
   }
 }
-
-  async function handleCreateIncident() {
-    if (!selectedEmployeeKey) return setNotice("Chưa chọn nhân viên");
-    const rows = incidentRows
-      .filter((row) => String(row.hang_muc || "").trim())
-      .map((row) => ({
-        hang_muc: String(row.hang_muc || "").trim(),
-        chi_tiet: row.chi_tiet || "",
-        so_luong: Number(row.so_luong) || 1,
-        tinh_trang: row.tinh_trang || "Tái sử dụng",
-        ghi_chu: row.ghi_chu || "",
-      }));
-
-    if (!rows.length) return setNotice("Chưa có dòng cấp phát phát sinh");
-    setActionLoading(true);
-    setNotice("");
-
-    try {
-      await callMethod("ql_cong_viec_htmp.api.bhld.create_incident_issue", {}, "POST", { employee: selectedEmployeeKey, rows });
-      clearEmployeeDataCache(selectedEmployeeKey);
-      setNotice("Đã cấp phát phát sinh thành công");
-      setIncidentRows([{ ...emptyIncidentRow }]);
-      clearDashboardCacheByMonth(month);
-await refreshSelectedEmployee();
-    } catch (error) {
-      setNotice(error.message || "Lỗi cấp phát phát sinh");
-    } finally {
-      setActionLoading(false);
-    }
+async function handleCreateIncident() {
+  if (!selectedEmployeeKey) {
+    setNotice("Chưa chọn nhân viên");
+    scrollToTop();
+    return;
   }
+
+  const rows = incidentRows
+    .filter((row) => String(row.hang_muc || "").trim())
+    .map((row) => ({
+      hang_muc: String(row.hang_muc || "").trim(),
+      chi_tiet: row.chi_tiet || "",
+      so_luong: Number(row.so_luong) || 1,
+      tinh_trang: row.tinh_trang || "Tái sử dụng",
+      ghi_chu: row.ghi_chu || "",
+    }));
+
+  if (!rows.length) {
+    setNotice("Chưa có dòng cấp phát phát sinh");
+    scrollToTop();
+    return;
+  }
+
+  setActionLoading(true);
+  setNotice("");
+
+  try {
+    await callMethod(
+      "ql_cong_viec_htmp.api.bhld.create_incident_issue",
+      {},
+      "POST",
+      { employee: selectedEmployeeKey, rows }
+    );
+
+    clearEmployeeDataCache(selectedEmployeeKey);
+    setNotice("Đã cấp phát phát sinh thành công");
+    scrollToTop();
+
+    setIncidentRows([{ ...emptyIncidentRow }]);
+    clearDashboardCacheByMonth(month);
+    await refreshSelectedEmployee();
+  } catch (error) {
+    setNotice(error.message || "Lỗi cấp phát phát sinh");
+    scrollToTop();
+  } finally {
+    setActionLoading(false);
+  }
+}
 
   async function refreshSelectedEmployee() {
     if (!selectedEmployeeKey) return;
@@ -1038,6 +1171,7 @@ await refreshSelectedEmployee();
 function changeTab(nextTab) {
   setTab(nextTab);
   setNotice("");
+  scrollToTop();
 }
   async function handleSyncHr() {
     if (syncingHr) return;
@@ -1109,10 +1243,21 @@ function changeTab(nextTab) {
   }
 }
 
-  async function prefetchNextPeriodicPage({ selectedMonth, page, keyword }) {
+  async function prefetchNextPeriodicPage({
+    selectedMonth,
+    page,
+    keyword = "",
+    statusFilter = periodicStatusFilter,
+  }) {
     const nextPage = page + 1;
-    const cacheKey = makeDashboardCacheKey(selectedMonth, nextPage, keyword);
+    const cacheKey = makeDashboardCacheKey(
+      selectedMonth,
+      nextPage,
+      keyword,
+      statusFilter
+    );
     const cacheVersion = dashboardCacheVersionRef.current;
+
     if (getDashboardCachePage(cacheKey)) return;
 
     try {
@@ -1121,38 +1266,62 @@ function changeTab(nextTab) {
         page: nextPage,
         page_size: PAGE_SIZE,
         search: keyword || "",
+        status_filter: statusFilter || "",
       });
+
       if (dashboardCacheVersionRef.current !== cacheVersion) return;
+
       const data = result.message || {};
-      setDashboardCachePage(cacheKey, { employees: data.employees || [], has_more: Boolean(data.has_more), total_count: data.total_count ?? null });
-    } catch {
-      // Prefetch fail safe
+      setDashboardCachePage(cacheKey, {
+        employees: data.employees || [],
+        has_more: Boolean(data.has_more),
+        total_count: data.total_count ?? null,
+      });
+    } catch (error) {
+      console.warn("Không prefetch được trang kế tiếp", error);
     }
   }
 
   async function reloadCurrentTab(forceRefresh = false) {
     const keyword = debouncedSearch.trim();
+
     if (tab === "periodic") {
-      await loadPeriodicList(month, periodicPage, keyword, `${month}|${periodicPage}|${keyword}`, forceRefresh);
-    } else {
-      await loadIncidentEmployeeList(incidentPage, keyword, `${incidentPage}|${keyword}`);
+      await loadPeriodicList(
+        month,
+        periodicPage,
+        keyword,
+        `${month}|${periodicPage}|${keyword}|${periodicStatusFilter}`,
+        forceRefresh,
+        periodicStatusFilter
+      );
+      return;
+    }
+
+    if (tab === "incident") {
+      await loadIncidentEmployeeList(
+        incidentPage,
+        keyword,
+        `${incidentPage}|${keyword}`
+      );
     }
   }
 
-  function changePeriodicPage(nextPage) {
-    periodicAutoSelectRef.current = false;
-    clearSelectedEmployee();
-    setPeriodicPage(Math.max(1, nextPage));
-    setPeriodicLoadedKey("");
-  }
+function changePeriodicPage(nextPage) {
+  periodicAutoSelectRef.current = false;
+  clearSelectedEmployee();
+  setPeriodicPage(Math.max(1, nextPage));
+  setPeriodicLoadedKey("");
+  scrollToTop();
+}
 
-  function changeIncidentPage(nextPage) {
-    incidentAutoSelectRef.current = false;
-    clearSelectedEmployee();
-    setIncidentPage(Math.max(1, nextPage));
-    setIncidentLoadedKey("");
-  }
-if (isHCNS === null) {
+function changeIncidentPage(nextPage) {
+  incidentAutoSelectRef.current = false;
+  clearSelectedEmployee();
+  setIncidentPage(Math.max(1, nextPage));
+  setIncidentLoadedKey("");
+  scrollToTop();
+}
+if (canAccessBhld === null) {
   return (
     <div className="min-h-screen bg-slate-100 p-6 text-slate-900">
       <div className="rounded-xl bg-white p-5 shadow-sm">
@@ -1162,7 +1331,7 @@ if (isHCNS === null) {
   );
 }
 
-if (!isHCNS) {
+if (!canAccessBhld) {
   return (
     <div className="min-h-screen bg-slate-100 p-6 text-slate-900">
       <div className="rounded-xl bg-white p-5 shadow-sm">
@@ -1187,7 +1356,7 @@ if (!isHCNS) {
             onChangeTab={changeTab}
             syncingHr={syncingHr}
             onSyncHr={handleSyncHr}
-            isHCNS={isHCNS}
+            isHCNS={canAccessBhld}
           />
           
           <div className="flex justify-end px-6 pb-2 sm:pb-0">
@@ -1204,71 +1373,191 @@ if (!isHCNS) {
         </div>
 
         {notice && <div className=" rounded-xl bg-yellow-50 p-3 text-sm font-medium text-yellow-700">{notice}</div>}
+        
+        {tab === "chart" ? (
+  <BhldChartTab
+    month={month}
+    onMonthChange={(value) => {
+      clearSelectedEmployee();
+      setMonth(value);
+      setPeriodicPage(1);
+      setPeriodicLoadedKey("");
+    }}
+    departmentOptions={departmentOptions}
+    departmentFilter={departmentFilter}
+    onDepartmentFilterChange={(value) => {
+      setDepartmentFilter(value);
+    }}
+  />
+) : tab === "periodic" ? (
+  <div className="space-y-4">
+    {/* LƯU Ý: KHỐI BẢNG XANH ĐÃ BỊ XÓA BỎ Ở ĐÂY ĐỂ TRÁNH TRÙNG NÚT HOÀN TÁC */}
 
-        {tab === "periodic" ? (
-          <div className="space-y-4">
-            {/* LƯU Ý: KHỐI BẢNG XANH ĐÃ BỊ XÓA BỎ Ở ĐÂY ĐỂ TRÁNH TRÙNG NÚT HOÀN TÁC */}
-            
-            <PeriodicLayout
-            
-              dashboardEmployees={dashboardEmployees}
-              selectedId={selectedId}
-              search={search}
-              month={month}
-              periodicPage={periodicPage}
-              periodicHasMore={periodicHasMore}
-              listLoading={listLoading}
-              onSearch={handleSearchChange}
-              isBusy={isBusy}
-              lastBatch={lastBatch}
-              importFileRef={importFileRef}
-              selectedEmployee={selectedEmployee}
-              selectedEmployeeKey={selectedEmployeeKey}
-              periodicItems={periodicItems}
-              actionLoading={actionLoading}
-              historyLoading={historyLoading}
-              onLoadHistory={loadSelectedEmployeeHistory}  
-              onImportClick={() => importFileRef.current?.click()}
-              onImportFile={handleImportFile}
-              onBulkCreate={handleBulkCreatePeriodic}
-              onRollbackLastBatch={handleRollbackLastBatch}
-              onViewSummary={handleViewSummary}
-              onSelectEmployee={(employee) => selectEmployee(employee, "periodic")}
-              onMonthChange={(value) => {
-                periodicAutoSelectRef.current = false;
-                clearSelectedEmployee();
-                setMonth(value);
-                setPeriodicPage(1);
-                setPeriodicLoadedKey("");
-              }}
-              onPrevPage={() => changePeriodicPage(periodicPage - 1)}
-              onNextPage={() => changePeriodicPage(periodicPage + 1)}
-              onCreate={handleCreatePeriodic}
-              onChangeItem={updatePeriodicItem}
-            />
+    <PeriodicLayout
+      dashboardEmployees={dashboardEmployees}
+      selectedId={selectedId}
+      search={search}
+      month={month}
+      periodicPage={periodicPage}
+      periodicHasMore={periodicHasMore}
+      listLoading={listLoading}
+      onSearch={handleSearchChange}
+      isBusy={isBusy}
+      lastBatch={lastBatch}
+      importFileRef={importFileRef}
+      selectedEmployee={selectedEmployee}
+      selectedEmployeeKey={selectedEmployeeKey}
+      periodicItems={periodicItems}
+      actionLoading={actionLoading}
+      historyLoading={historyLoading}
+      onLoadHistory={loadSelectedEmployeeHistory}
+      onImportClick={() => importFileRef.current?.click()}
+      onImportFile={handleImportFile}
+      onBulkCreate={handlePreviewDepartmentBulkCreate}
+      bulkCreateLabel={
+        departmentFilter
+          ? `Cấp phát bộ phận ${departmentFilter}`
+          : "Chọn bộ phận để cấp phát"
+      }
+      bulkCreateDisabled={isBusy || !departmentFilter}
+      departmentOptions={departmentOptions}
+      departmentFilter={departmentFilter}
+      onDepartmentFilterChange={handleDepartmentFilterChange}
+      statusFilter={periodicStatusFilter}
+      onStatusFilterChange={handlePeriodicStatusFilterChange}
+      onRollbackLastBatch={handleRollbackLastBatch}
+      onViewSummary={handleViewSummary}
+      onSelectEmployee={(employee) => selectEmployee(employee, "periodic")}
+      onMonthChange={(value) => {
+        periodicAutoSelectRef.current = false;
+        clearSelectedEmployee();
+        setMonth(value);
+        setPeriodicPage(1);
+        setPeriodicLoadedKey("");
+      }}
+      onPrevPage={() => changePeriodicPage(periodicPage - 1)}
+      onNextPage={() => changePeriodicPage(periodicPage + 1)}
+      onCreate={handleCreatePeriodic}
+      onChangeItem={updatePeriodicItem}
+    />
+  </div>
+) : (
+  <IncidentLayout
+    employeeList={employeeList}
+    selectedId={selectedId}
+    search={search}
+    incidentPage={incidentPage}
+    incidentHasMore={incidentHasMore}
+    listLoading={listLoading}
+    isBusy={isBusy}
+    selectedEmployee={selectedEmployee}
+    selectedEmployeeKey={selectedEmployeeKey}
+    actionLoading={actionLoading}
+    incidentRows={incidentRows}
+    onSelectEmployee={(employee) => selectEmployee(employee, "incident")}
+    onSearch={handleSearchChange}
+    onPrevPage={() => changeIncidentPage(incidentPage - 1)}
+    onNextPage={() => changeIncidentPage(incidentPage + 1)}
+    onCreate={handleCreateIncident}
+    onChangeRow={updateIncidentRow}
+    onAddRow={addIncidentRow}
+    onRemoveRow={removeIncidentRow}
+  />
+)}
+
+        {departmentPreviewOpen && departmentPreview && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+              <div className="border-b p-5">
+                <h2 className="text-xl font-bold text-slate-900">
+                  Xác nhận cấp phát bộ phận {departmentPreview.department}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Tháng {departmentPreview.month}. Kiểm tra kỹ trước khi tạo lịch sử cấp phát.
+                </p>
+              </div>
+
+              <div className="space-y-4 p-5">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  <div className="rounded-xl bg-emerald-50 p-4">
+                    <div className="text-xs font-semibold text-emerald-700">Sẽ cấp</div>
+                    <div className="mt-1 text-2xl font-bold text-emerald-900">
+                      {departmentPreview.employee_count || 0}
+                    </div>
+                    <div className="text-xs text-emerald-700">nhân viên</div>
+                  </div>
+
+                  <div className="rounded-xl bg-blue-50 p-4">
+                    <div className="text-xs font-semibold text-blue-700">Tổng món</div>
+                    <div className="mt-1 text-2xl font-bold text-blue-900">
+                      {departmentPreview.row_count || 0}
+                    </div>
+                    <div className="text-xs text-blue-700">món BHLĐ</div>
+                  </div>
+
+                  <div className="rounded-xl bg-amber-50 p-4">
+                    <div className="text-xs font-semibold text-amber-700">Bỏ qua</div>
+                    <div className="mt-1 text-2xl font-bold text-amber-900">
+                      {departmentPreview.skipped_count || 0}
+                    </div>
+                    <div className="text-xs text-amber-700">thiếu size/lỗi</div>
+                  </div>
+
+                  <div className="rounded-xl bg-slate-50 p-4">
+                    <div className="text-xs font-semibold text-slate-600">Tổng ứng viên</div>
+                    <div className="mt-1 text-2xl font-bold text-slate-900">
+                      {departmentPreview.total_candidate_employees || 0}
+                    </div>
+                    <div className="text-xs text-slate-600">nhân viên</div>
+                  </div>
+                </div>
+
+                {(departmentPreview.skipped || []).length > 0 && (
+                  <div className="max-h-48 overflow-auto rounded-xl border border-amber-200 bg-amber-50">
+                    <div className="border-b border-amber-200 px-4 py-2 text-sm font-bold text-amber-800">
+                      Danh sách bị bỏ qua
+                    </div>
+                    {(departmentPreview.skipped || []).slice(0, 20).map((row, index) => (
+                      <div
+                        key={`${row.ma_nv || index}-${index}`}
+                        className="border-b border-amber-100 px-4 py-2 text-sm text-amber-900 last:border-0"
+                      >
+                        <strong>{row.ma_nv}</strong> - {row.ho_va_ten}: {row.chi_tiet_loi}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {Number(departmentPreview.employee_count || 0) === 0 && (
+                  <div className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+                    Không có nhân viên hợp lệ để cấp phát trong bộ phận này.
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 border-t p-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDepartmentPreviewOpen(false);
+                    setDepartmentPreview(null);
+                  }}
+                  className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Hủy
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleConfirmDepartmentBulkCreate}
+                  disabled={actionLoading || Number(departmentPreview.employee_count || 0) === 0}
+                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                >
+                  {actionLoading ? "Đang cấp phát..." : "Xác nhận cấp phát"}
+                </button>
+              </div>
+            </div>
           </div>
-        ) : (
-          <IncidentLayout
-            employeeList={employeeList}
-            selectedId={selectedId}
-            search={search}
-            incidentPage={incidentPage}
-            incidentHasMore={incidentHasMore}
-            listLoading={listLoading}
-            isBusy={isBusy}
-            selectedEmployee={selectedEmployee}
-            selectedEmployeeKey={selectedEmployeeKey}
-            actionLoading={actionLoading}
-            incidentRows={incidentRows}
-            onSelectEmployee={(employee) => selectEmployee(employee, "incident")}
-            onSearch={handleSearchChange}
-            onPrevPage={() => changeIncidentPage(incidentPage - 1)}
-            onNextPage={() => changeIncidentPage(incidentPage + 1)}
-            onCreate={handleCreateIncident}
-            onChangeRow={updateIncidentRow}
-            onAddRow={addIncidentRow}
-            onRemoveRow={removeIncidentRow}
-          />
         )}
 
         {/* Modal Tổng hợp báo may mua vật tư */}
@@ -1516,8 +1805,8 @@ function useDebounce(value, delay = 400) {
   return debouncedValue;
 }
 
-function makeDashboardCacheKey(selectedMonth, page, keyword) {
-  return `${selectedMonth}|${page}|${String(keyword || "").trim().toLowerCase()}`;
+function makeDashboardCacheKey(selectedMonth, page, keyword = "", statusFilter = "") {
+  return `${selectedMonth}|${page}|${String(keyword || "").trim().toLowerCase()}|${String(statusFilter || "").trim().toLowerCase()}`;
 }
 
 function getCurrentMonth() {

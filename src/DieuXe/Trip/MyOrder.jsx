@@ -12,7 +12,7 @@ import {
 import Member from "../Crud/Member";
 
 const MyOrder = () => {
-  const [data, setData] = useState({});
+  const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -23,10 +23,15 @@ const MyOrder = () => {
 
   useEffect(() => {
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    setFromDate(formatDateLocal(firstDay));
-    setToDate(formatDateLocal(now));
+    const from = new Date(now);
+    from.setDate(from.getDate() - 3);
+
+    const to = new Date(now);
+    to.setDate(to.getDate() + 3);
+
+    setFromDate(formatDateLocal(from));
+    setToDate(formatDateLocal(to));
   }, []);
 
   useEffect(() => {
@@ -49,7 +54,7 @@ const MyOrder = () => {
     setLoading(true);
     try {
       const res = await fetch(
-        `https://apps.htmp.vn:444/api/resource/Dieu xe?limit=1000&fields=["name","tg_yeu_cau","ma_nv","ho_ten","phong_ban","muc_dich","lo_trinh","dung_cu","tg_ve_dk","trang_thai"]&filters=[["tg_yeu_cau",">=","${fromDateTime}"],["tg_yeu_cau","<=","${toDateTime}"],["ma_nv","=","${manv}"]]&order_by=tg_yeu_cau asc`,
+        `https://apps.htmp.vn:444/api/resource/Dieu xe?limit=1000&fields=["name","tg_yeu_cau","ma_nv","ho_ten","phong_ban","muc_dich","lo_trinh","dung_cu","tg_ve_dk","trang_thai","duyet_gap"]&filters=[["tg_yeu_cau",">=","${fromDateTime}"],["tg_yeu_cau","<=","${toDateTime}"],["ma_nv","=","${manv}"]]&order_by=tg_yeu_cau asc`,
         {
           headers: {
             Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
@@ -138,6 +143,7 @@ const MyOrder = () => {
                 </th>
                 <th className="px-4 border py-3 text-left">TG yêu cầu</th>
                 <th className="px-4 border py-3 text-left">TG về dự kiến</th>
+                <th className="px-4 border py-3 text-left">Duyệt gấp</th>
                 <th className="px-4 border py-3 text-left">Trạng thái</th>
                 <th colSpan={2} className="px-4 border py-3 text-center">
                   Hành động
@@ -181,29 +187,52 @@ const MyOrder = () => {
                   <td className="px-4 border py-3">
                     {formatDateTimeDisplay(item.tg_ve_dk)}
                   </td>
+                  <td className="px-4 border py-3 text-center">
+                    {item.duyet_gap === 1 ? (
+                      <span className="inline-flex rounded-full bg-red-100 px-2 text-xs text-red-700">
+                        Gấp
+                      </span>
+                    ) : (
+                      ""
+                    )}
+                  </td>
                   <td className="px-4 border py-3">
                     <span className={getStatusBadgeClass(item.trang_thai)}>
                       {item.trang_thai}
                     </span>
                   </td>
+
                   <td className="px-4 border py-3 text-center">
-                    <Link
-                      to={`/edit-dieu-xe/${item.name}`}
-                      className="inline-flex rounded-2xl bg-gradient-to-r from-cyan-500 to-sky-500 px-4 border py-2 text-white shadow-sm"
-                    >
-                      Sửa
-                    </Link>
+                    {item.trang_thai === "Duyệt" ||
+                    item.trang_thai === "Hoàn thành" ||
+                    item.trang_thai === "Sắp chuyến" ? (
+                      <button
+                        disabled
+                        className="cursor-not-allowed rounded-2xl bg-slate-300 px-4 py-2 text-slate-500"
+                      >
+                        Sửa
+                      </button>
+                    ) : (
+                      <Link
+                        to={`/edit-dieu-xe/${item.name}`}
+                        className="inline-flex rounded-2xl bg-gradient-to-r from-cyan-500 to-sky-500 px-4 border py-2 text-white shadow-sm"
+                      >
+                        Sửa
+                      </Link>
+                    )}
                   </td>
                   <td className="px-4 border py-3 text-center">
                     <button
                       onClick={() => handleDelete(item.name)}
                       disabled={
                         item.trang_thai === "Duyệt" ||
-                        item.trang_thai === "Hoàn thành"
+                        item.trang_thai === "Hoàn thành" ||
+                        item.trang_thai === "Sắp chuyến"
                       }
                       className={`${
                         item.trang_thai === "Duyệt" ||
-                        item.trang_thai === "Hoàn thành"
+                        item.trang_thai === "Hoàn thành" ||
+                        item.trang_thai === "Sắp chuyến"
                           ? "cursor-not-allowed rounded-2xl bg-slate-300 px-4 py-2 text-slate-500"
                           : dieuXeDangerButton
                       }`}
@@ -227,4 +256,3 @@ const MyOrder = () => {
 };
 
 export default MyOrder;
-

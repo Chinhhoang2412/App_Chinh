@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import LichSuDanhGiaNangLuc from './LichSuDanhGiaNangLuc'; // 🟢 Đã import Lịch Sử
+import LichSuDanhGiaNangLuc from './LichSuDanhGiaNangLuc';
 
 // --- CẤU HÌNH API FRAPPE ---
 const FRAPPE_URL = 'https://apps.htmp.vn:444';
@@ -9,16 +9,22 @@ const HEADERS = {
   'Content-Type': 'application/json'
 };
 
-// Hàm hỗ trợ loại bỏ dấu tiếng Việt để tìm kiếm dễ hơn
-const removeAccents = (str) => {
-  if (!str) return '';
-  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+// --- DATA MAPPING BỘ PHẬN & ZONE ---
+const DEPARTMENTS_ZONES = {
+  "Phòng sản xuất": ["Sản Xuất Zone 1", "Sản Xuất Zone 2", "Sản Xuất Zone 3", "Sản Xuất Zone 4", "Sản Xuất Zone 5", "Sản Xuất Zone 6"],
+  "Kho": ["Kho Zone 1", "Kho Zone 2", "Kho Zone 3"],
+  "Khuôn": ["Bảo Dưỡng"],
+  "Cải Tiến": ["Cải Tiến"],
+  "Cơ Điện": ["Cơ Điện"],
+  "Kỹ Thuật": ["Kỹ Thuật"],
+  "QC": ["QC"],
+  "HCNS": ["HCNS"]
 };
 
 const DanhGiaNangLuc = () => {
   const topRef = useRef(null);
 
-  // --- QUẢN LÝ TAB (FORM / HISTORY) ---
+  // --- QUẢN LÝ TAB ---
   const [activeTab, setActiveTab] = useState('FORM');
   const [filterYear, setFilterYear] = useState(new Date().getFullYear().toString());
 
@@ -27,14 +33,9 @@ const DanhGiaNangLuc = () => {
   const [evaluatorName, setEvaluatorName] = useState("");
   const [userDept, setUserDept] = useState(""); 
   
-  // --- THÔNG TIN NGƯỜI ĐƯỢC CHẤM & GỢI Ý TÌM KIẾM ---
-  const [employees, setEmployees] = useState([]);
-  const [targetNV, setTargetNV] = useState({ ma_nv: '', ten_nv: '', bp_nv: '' });
-  
-  // State quản lý thanh tìm kiếm
-  const [searchText, setSearchText] = useState("");
-  const [filteredEmployees, setFilteredEmployees] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  // --- THÔNG TIN BỘ PHẬN ĐƯỢC CHẤM ---
+  const [targetDept, setTargetDept] = useState("");
+  const [targetZone, setTargetZone] = useState("");
 
   const [evalDate, setEvalDate] = useState(new Date().toISOString().split('T')[0]);
 
@@ -50,7 +51,7 @@ const DanhGiaNangLuc = () => {
   // Modal NG
   const [detailModal, setDetailModal] = useState({ isOpen: false, itemIndex: null, score: null, optText: '', ly_do: '', han_xl: '', anh_file: null, anh: '' });
 
-  // 1. LẤY THÔNG TIN NGƯỜI DÙNG TỪ LOCALSTORAGE VÀ DANH SÁCH NV
+  // 1. LẤY THÔNG TIN NGƯỜI DÙNG TỪ LOCALSTORAGE
   useEffect(() => {
     const stored = localStorage.getItem('employee');
     if (stored) {
@@ -61,15 +62,6 @@ const DanhGiaNangLuc = () => {
         setUserDept(parsed.bo_phan || parsed.phong_ban || "HCNS");
       } catch(e) { console.error(e); }
     }
-
-    const fetchEmployees = async () => {
-      try {
-        const res = await fetch('https://ungdung.htmp.vn/api/dsnvall');
-        const data = await res.json();
-        setEmployees(data);
-      } catch (error) { console.error("Lỗi tải DSNV", error); }
-    };
-    fetchEmployees();
   }, []);
 
   // 2. TẢI CẤU TRÚC ĐÁNH GIÁ TỪ FRAPPE DOCTYPE
@@ -123,44 +115,17 @@ const DanhGiaNangLuc = () => {
     fetchCriteriaData();
   }, []);
 
-  // 3. XỬ LÝ NHẬP VÀ GỢI Ý NHÂN VIÊN
-  const handleSearchChange = (e) => {
-    const value = e.target.value;
-    setSearchText(value);
-
-    if (targetNV.ma_nv) {
-      setTargetNV({ ma_nv: '', ten_nv: '', bp_nv: '' });
+  // 3. XỬ LÝ CHỌN BỘ PHẬN VÀ ZONE
+  const handleDeptChange = (e) => {
+    const selectedDept = e.target.value;
+    setTargetDept(selectedDept);
+    
+    // Tự động chọn Zone đầu tiên của Bộ phận đó nếu có
+    if (selectedDept && DEPARTMENTS_ZONES[selectedDept]) {
+      setTargetZone(DEPARTMENTS_ZONES[selectedDept][0]);
+    } else {
+      setTargetZone("");
     }
-
-    if (value.trim() === '') {
-      setShowSuggestions(false);
-      setFilteredEmployees([]);
-      return;
-    }
-
-    const searchValClean = removeAccents(value);
-    const filtered = employees.filter(emp => {
-      const matchMa = emp.manv.toLowerCase().includes(value.toLowerCase());
-      const matchTen = removeAccents(emp.hovaten).includes(searchValClean);
-      return matchMa || matchTen;
-    });
-
-    setFilteredEmployees(filtered);
-    setShowSuggestions(true);
-  };
-
-  const handleSelectEmployee = (emp) => {
-    setTargetNV({
-      ma_nv: emp.manv,
-      ten_nv: emp.hovaten,
-      bp_nv: emp.bophan
-    });
-    setSearchText(emp.manv); 
-    setShowSuggestions(false);
-  };
-
-  const handleBlur = () => {
-    setTimeout(() => setShowSuggestions(false), 200);
   };
 
   const toggleGroup = (groupName) => setExpandedGroups(prev => ({ ...prev, [groupName]: !prev[groupName] }));
@@ -170,7 +135,6 @@ const DanhGiaNangLuc = () => {
     const values = Object.values(scores).map(s => s?.diem).filter(d => typeof d === 'number');
     if (values.length === 0) return "0.0";
     const sum = values.reduce((a, b) => a + b, 0);
-    // 🟢 Cập nhật Logic: Chia trung bình
     return (sum / values.length).toFixed(1); 
   };
 
@@ -222,7 +186,7 @@ const DanhGiaNangLuc = () => {
   };
 
   const handleSubmit = async () => {
-    if (!targetNV.ma_nv || !targetNV.ten_nv) return alert("Vui lòng nhập hoặc chọn Mã/Tên NV hợp lệ để đánh giá!");
+    if (!targetDept || !targetZone) return alert("Vui lòng chọn đầy đủ Bộ phận và Zone cần đánh giá!");
     if (Object.keys(scores).length < criteriaData.length && criteriaData.length > 0) {
       const confirmSave = window.confirm(`Bạn mới chấm ${Object.keys(scores).length}/${criteriaData.length} tiêu chí. Bạn có chắc chắn muốn lưu phiếu dang dở không?`);
       if (!confirmSave) return;
@@ -257,14 +221,14 @@ const DanhGiaNangLuc = () => {
       const coLoiNG = danhSachDiem.some(diem => diem <= 3);
       const trangThai = coLoiNG ? "Chờ nhân viên xử lý" : "Đã hoàn thành";
 
+      // Đã cập nhật Payload theo đúng chuẩn Doctype mới
       const payload = {
         ngay: evalDate,
         ma_ld: evaluatorCode, 
         ten_ld: evaluatorName, 
         bp_ld: userDept, 
-        ma_nv: targetNV.ma_nv,
-        ten_nv: targetNV.ten_nv,
-        bp_nv: targetNV.bp_nv,
+        bp_cham: targetDept,
+        zone: targetZone,
         diem: parseFloat(calculateTotal()), 
         trang_thai: trangThai,
         table_bgcn: table_bgcn
@@ -277,8 +241,8 @@ const DanhGiaNangLuc = () => {
       if (response.ok) {
         alert("Lưu phiếu đánh giá thành công!");
         setScores({}); 
-        setTargetNV({ ma_nv: '', ten_nv: '', bp_nv: '' });
-        setSearchText(''); 
+        setTargetDept("");
+        setTargetZone("");
         setActiveTab('HISTORY'); // Lưu xong tự nhảy sang tab lịch sử
         if (topRef.current) topRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
@@ -317,39 +281,32 @@ const DanhGiaNangLuc = () => {
                 <input type="date" value={evalDate} onChange={e => setEvalDate(e.target.value)} className="bg-white text-gray-900 rounded px-2 py-0.5 text-xs font-bold outline-none"/>
               </div>
               
-              <div className="flex flex-wrap items-center gap-2 font-bold text-blue-100 relative">
-                Người được chấm:
-                <div className="relative ml-1">
-                  <input 
-                    type="text" 
-                    placeholder="Gõ mã hoặc tên NV..."
-                    value={searchText} 
-                    onChange={handleSearchChange}
-                    onBlur={handleBlur}
-                    onFocus={() => { if (searchText) setShowSuggestions(true); }}
-                    className="w-48 md:w-60 border border-blue-400 bg-white text-blue-900 rounded px-2 py-0.5 text-xs font-black outline-none focus:ring-2 focus:ring-yellow-400"
-                  />
-                  
-                  {showSuggestions && filteredEmployees.length > 0 && (
-                    <div className="absolute top-full left-0 mt-1 w-full md:w-72 bg-white border border-gray-300 rounded shadow-xl max-h-56 overflow-y-auto z-50">
-                      {filteredEmployees.map(emp => (
-                        <div 
-                          key={emp.manv}
-                          onMouseDown={() => handleSelectEmployee(emp)} 
-                          className="px-3 py-2 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-none transition-colors"
-                        >
-                          <div className="text-sm font-black text-blue-900">{emp.hovaten}</div>
-                          <div className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">{emp.manv} - {emp.bophan}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+              <div className="flex flex-wrap items-center gap-2 font-bold text-blue-100">
+                <span>Bộ phận chấm:</span>
+                <select 
+                  value={targetDept} 
+                  onChange={handleDeptChange}
+                  className="border border-blue-400 bg-white text-blue-900 rounded px-2 py-1 text-xs font-black outline-none focus:ring-2 focus:ring-yellow-400"
+                >
+                  <option value="">-- Chọn Bộ phận --</option>
+                  {Object.keys(DEPARTMENTS_ZONES).map(dept => (
+                    <option key={dept} value={dept}>{dept}</option>
+                  ))}
+                </select>
 
-                {targetNV.ten_nv && (
-                  <span className="bg-yellow-400 text-blue-900 px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider ml-1 mt-1 md:mt-0">
-                    {targetNV.ten_nv} - {targetNV.bp_nv}
-                  </span>
+                {targetDept && DEPARTMENTS_ZONES[targetDept].length > 0 && (
+                  <>
+                    <span className="ml-2">Zone:</span>
+                    <select 
+                      value={targetZone} 
+                      onChange={(e) => setTargetZone(e.target.value)}
+                      className="border border-blue-400 bg-white text-blue-900 rounded px-2 py-1 text-xs font-black outline-none focus:ring-2 focus:ring-yellow-400"
+                    >
+                      {DEPARTMENTS_ZONES[targetDept].map(zone => (
+                        <option key={zone} value={zone}>{zone}</option>
+                      ))}
+                    </select>
+                  </>
                 )}
               </div>
             </div>
@@ -512,7 +469,6 @@ const DanhGiaNangLuc = () => {
 
         {/* ===================== TAB HISTORY ===================== */}
         {activeTab === 'HISTORY' && (
-          // 🟢 Đã gọi Component Lịch sử vào đây
           <LichSuDanhGiaNangLuc filterYear={filterYear} />
         )}
 

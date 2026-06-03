@@ -14,12 +14,11 @@ import { Modal, Input } from "antd";
 const { TextArea } = Input;
 
 const PendingTrip = () => {
-  const [data, setData] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const employee = JSON.parse(localStorage.getItem("employee") || "{}");
-  const phongBanUser = employee?.phong_ban || "";
   const [selected, setSelected] = useState([]);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState(null);
@@ -27,15 +26,24 @@ const PendingTrip = () => {
   const [rejectReason, setRejectReason] = useState("");
   const [rejectId, setRejectId] = useState(null);
   const [phongBanList, setPhongBanList] = useState([]);
-  const [filterPhongBan, setFilterPhongBan] = useState(phongBanUser);
-
   const chucDanh = employee?.chuc_danh || "";
-
+  const phongBanUser = employee?.phong_ban || "";
+  const boPhanUser = employee?.bo_phan || "";
+  const [filterPhongBan, setFilterPhongBan] = useState("");
   const isManager = [
-    "Trưởng phòng",
-    "Phó phòng",
-    "Trưởng phòng cấp cao",
-  ].includes(chucDanh);
+    "trưởng phòng",
+    "phó phòng",
+    "trưởng phòng cấp cao",
+  ].includes(chucDanh.toLowerCase().trim());
+
+  // Cho phép duyệt chéo phòng ban
+  const canDuyetCheoPhongBan = isManager;
+
+  const normalizePhongBan = (value = "") =>
+    value
+      .replace(/^Phòng\s*/i, "")
+      .toUpperCase()
+      .trim();
 
   const fetchPhongBan = async () => {
     try {
@@ -49,7 +57,20 @@ const PendingTrip = () => {
       );
 
       const rs = await res.json();
-      setPhongBanList(rs.data || []);
+      const list = rs.data || [];
+
+      if (canDuyetCheoPhongBan) {
+        setPhongBanList(list);
+
+        if (list.length > 0) {
+          setFilterPhongBan(list[0].name);
+        }
+      } else {
+        const phongBan = normalizePhongBan(phongBanUser);
+
+        setPhongBanList([{ name: phongBan }]);
+        setFilterPhongBan(phongBan);
+      }
     } catch (err) {
       console.error("Lỗi load phòng ban", err);
     }
@@ -145,31 +166,94 @@ const PendingTrip = () => {
 
   useEffect(() => {
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    setFromDate(formatDateLocal(firstDay));
-    setToDate(formatDateLocal(now));
-    setFilterPhongBan(phongBanUser);
+    const from = new Date(now);
+    from.setDate(from.getDate() - 3);
+
+    const to = new Date(now);
+    to.setDate(to.getDate() + 3);
+
+    setFromDate(formatDateLocal(from));
+    setToDate(formatDateLocal(to));
+
     fetchPhongBan();
   }, []);
-
   useEffect(() => {
-    if (fromDate && toDate && filterPhongBan) fetchTrips();
+    if (!fromDate || !toDate) return;
+    if (canDuyetCheoPhongBan && !filterPhongBan) return;
+
+    fetchTrips();
   }, [fromDate, toDate, filterPhongBan]);
 
   const fetchTrips = async () => {
     const fromDateTime = `${fromDate} 00:00:00`;
     const toDateTime = `${toDate} 23:59:59`;
+
     setLoading(true);
+
     try {
-      const res = await fetch(
-        `https://apps.htmp.vn:444/api/resource/Dieu xe?limit=1000&fields=["name","tg_yeu_cau","ma_nv","ho_ten","phong_ban","muc_dich","lo_trinh","dung_cu","tg_ve_dk","trang_thai"]&filters=[["tg_yeu_cau",">=","${fromDateTime}"],["tg_yeu_cau","<=","${toDateTime}"],["trang_thai","in",["Từ chối","Chờ duyệt"]],["phong_ban","=","${filterPhongBan}"]]&order_by=tg_yeu_cau asc`,
-        {
-          headers: {
-            Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
-          },
-        }
+      const fields = encodeURIComponent(
+        JSON.stringify([
+          "name",
+          "tg_yeu_cau",
+          "ma_nv",
+          "ho_ten",
+          "phong_ban",
+          "muc_dich",
+          "lo_trinh",
+          "dung_cu",
+          "tg_ve_dk",
+          "trang_thai",
+          "duyet_gap",
+        ])
       );
+
+      const phongBan = employee?.phong_ban
+        ?.replace(/^Phòng\s*/i, "")
+        ?.toUpperCase()
+        ?.trim();
+
+      const boPhan = employee?.bo_phan?.toLowerCase().trim();
+
+      const queryFilters = [
+        ["tg_yeu_cau", ">=", fromDateTime],
+        ["tg_yeu_cau", "<=", toDateTime],
+        ["trang_thai", "=", "Chờ duyệt"],
+      ];
+
+      // Chỉ áp dụng khi không được duyệt chéo phòng ban
+      if (!canDuyetCheoPhongBan) {
+        if (phongBan === "SẢN XUẤT") {
+          if (boPhan === "khuôn" || boPhan === "kỹ thuật") {
+            queryFilters.push([
+              "phong_ban",
+              "=",
+              boPhan === "khuôn" ? "KHUÔN" : "KỸ THUẬT",
+            ]);
+          } else {
+            queryFilters.push(["phong_ban", "=", "SẢN XUẤT"]);
+          }
+        } else {
+          if (boPhan === "bod office & nmd") {
+            queryFilters.push(["phong_ban", "=", "NEW MODEL"]);
+          } else {
+            queryFilters.push(["phong_ban", "=", phongBan]);
+          }
+        }
+      } else if (filterPhongBan) {
+        // Trưởng/phó phòng được chọn phòng ban để duyệt
+        queryFilters.push(["phong_ban", "=", filterPhongBan]);
+      }
+
+      const filters = encodeURIComponent(JSON.stringify(queryFilters));
+
+      const url = `https://apps.htmp.vn:444/api/resource/Dieu xe?limit=1000&fields=${fields}&filters=${filters}&order_by=tg_yeu_cau asc`;
+
+      const res = await fetch(url, {
+        headers: {
+          Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
+        },
+      });
 
       const rs = await res.json();
       setData(rs.data || []);
@@ -254,9 +338,11 @@ const PendingTrip = () => {
               value={filterPhongBan}
               onChange={(e) => setFilterPhongBan(e.target.value)}
               className={dieuXeInput}
+              // disabled={!canDuyetCheoPhongBan}
             >
+              <option value="">-- Chọn phòng ban --</option>
               {phongBanList.map((pb) => (
-                <option key={pb.name} value={pb.name}>
+                <option key={pb.name} value={normalizePhongBan(pb.name)}>
                   {pb.name}
                 </option>
               ))}
@@ -303,6 +389,7 @@ const PendingTrip = () => {
                 <th className="p-2 text-left">Dụng cụ mang theo</th>
                 <th className="p-2 text-left">TG yêu cầu</th>
                 <th className="p-2 text-left">TG về dự kiến</th>
+                <th className="p-2 text-left">Duyệt gấp</th>
                 <th className="p-2 text-left">Trạng thái</th>
                 {isManager && (
                   <th colSpan={2} className="p-2 text-center">
@@ -355,6 +442,15 @@ const PendingTrip = () => {
                   </td>
                   <td className="p-2">
                     {formatDateTimeDisplay(item.tg_ve_dk)}
+                  </td>
+                  <td className="px-4 border py-3 text-center">
+                    {item.duyet_gap === 1 ? (
+                      <span className="inline-flex rounded-full bg-red-100 px-2 text-xs text-red-700">
+                        Gấp
+                      </span>
+                    ) : (
+                      ""
+                    )}
                   </td>
                   <td className="p-2">
                     <span className={getStatusBadgeClass(item.trang_thai)}>

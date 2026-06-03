@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Select from "react-select";
 import { cheDoOptions } from "../CheDo";
+import View from "../Crud/View";
 
 const ListDaDuyet = () => {
   const [data, setData] = useState([]);
@@ -11,6 +12,7 @@ const ListDaDuyet = () => {
   const [loading, setLoading] = useState(false);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [viewName, setViewName] = useState(null);
 
   const employee = JSON.parse(localStorage.getItem("employee") || "{}");
   const phongBan = (employee?.phong_ban || "")
@@ -18,30 +20,63 @@ const ListDaDuyet = () => {
     .trim()
     .toUpperCase();
 
+  const formatDate = (date) =>
+    date.toLocaleDateString("en-CA", {
+      timeZone: "Asia/Ho_Chi_Minh",
+    });
+
   useEffect(() => {
     const vnNow = new Date(
-      new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" })
+      new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Ho_Chi_Minh",
+      })
     );
+
     const start = new Date(vnNow.getFullYear(), vnNow.getMonth(), 1);
     const end = new Date(vnNow.getFullYear(), vnNow.getMonth() + 1, 0);
-    setFromDate(start.toISOString().split("T")[0]);
-    setToDate(end.toISOString().split("T")[0]);
+
+    setFromDate(formatDate(start));
+    setToDate(formatDate(end));
   }, []);
 
+  const getPhongBanFetch = () => {
+    const phongBanUser = employee?.phong_ban
+      ?.replace(/^Phòng\s*/i, "")
+      ?.toUpperCase()
+      ?.trim();
+
+    const boPhanUser = employee?.bo_phan?.toLowerCase().trim();
+
+    if (phongBanUser === "SẢN XUẤT") {
+      if (boPhanUser === "khuôn" || boPhanUser === "kỹ thuật") {
+        return boPhanUser.toUpperCase();
+      }
+
+      return phongBanUser;
+    }
+
+    if (boPhanUser === "bod office & nmd") {
+      return "NEW MODEL";
+    }
+
+    return phongBanUser;
+  };
+
   const fetchData = async () => {
-    if (!phongBan) return;
+    const phongBanFetch = getPhongBanFetch();
+    if (!phongBanFetch) return;
     setLoading(true);
 
     try {
       const filters = [
         ["trang_thai", "=", "Đã duyệt"],
-        ["phong_ban", "=", phongBan],
+        ["phong_ban", "=", phongBanFetch],
       ];
 
-      // if (fromDate) filters.push(["tg_bd", ">=", `${fromDate} 00:00:00`]);
-      // if (toDate) filters.push(["tg_kt", "<=", `${toDate} 23:59:59`]);
+      if (fromDate) filters.push(["tg_bd", ">=", `${fromDate} 00:00:00`]);
+      if (toDate) filters.push(["tg_bd", "<=", `${toDate} 23:59:59`]);
 
-      const url = `http://apps.htmp.vn:8000/api/resource/Don xin nghi/?limit=1000&fields=["name","ho_ten","ma_nv","bo_phan","chuc_danh","che_do","ly_do","ban_giao","tong_ngay_nghi","tg_bd","trang_thai"]&filters=${encodeURIComponent(
+      const url = `https://apps.htmp.vn:444/api/resource/Don xin nghi/?limit=1000&fields=["name","ho_ten","ma_nv","bo_phan","chuc_danh","che_do","ly_do","ban_giao","tong_ngay_nghi","tg_bd","trang_thai"]&filters=${encodeURIComponent(
         JSON.stringify(filters)
       )}`;
 
@@ -177,7 +212,6 @@ const ListDaDuyet = () => {
               </button>
             </div>
           </div>
-
         </div>
 
         {/* LOADING */}
@@ -216,11 +250,10 @@ const ListDaDuyet = () => {
                     </th>
 
                     <th className="px-3 py-4 text-center font-semibold">
-                      Đến ngày
-                    </th>
-
-                    <th className="px-3 py-4 text-center font-semibold">
                       Trạng thái
+                    </th>
+                    <th className="px-3 py-4 text-center font-semibold">
+                      Thao tác
                     </th>
                   </tr>
                 </thead>
@@ -289,18 +322,19 @@ const ListDaDuyet = () => {
                             : ""}
                         </td>
 
-                        {/* TG KT */}
-                        <td className="px-3 py-3 text-center text-gray-700 whitespace-nowrap">
-                          {item.tg_kt
-                            ? new Date(item.tg_kt).toLocaleString("vi-VN")
-                            : ""}
-                        </td>
-
                         {/* STATUS */}
                         <td className="px-3 py-3 text-center">
                           <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">
                             ✅ {item.trang_thai}
                           </span>
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <button
+                            onClick={() => setViewName(item.name)}
+                            className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-xl text-xs font-medium transition"
+                          >
+                            👁️ Xem
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -310,6 +344,7 @@ const ListDaDuyet = () => {
             </div>
           </div>
         )}
+        {viewName && <View name={viewName} onClose={() => setViewName(null)} />}
       </div>
     </div>
   );

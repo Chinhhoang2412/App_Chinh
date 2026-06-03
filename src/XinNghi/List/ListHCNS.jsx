@@ -18,8 +18,8 @@ const ListHCNS = () => {
   const [toDate, setToDate] = useState("");
   const [checkedRows, setCheckedRows] = useState({});
   const [selectedRows, setSelectedRows] = useState({}); // them state de luu tru cac dong duoc chon
+  const [checkFilter, setCheckFilter] = useState("all");
 
-  // Khởi tạo tuần hiện tại
   useEffect(() => {
     const now = new Date();
     const day = now.getDay();
@@ -39,7 +39,6 @@ const ListHCNS = () => {
     setToDate(end.toLocaleDateString("en-CA"));
   }, []);
 
-  // Tự load khi đổi ngày
   useEffect(() => {
     if (fromDate && toDate) fetchData();
   }, [fromDate, toDate]);
@@ -65,8 +64,7 @@ const ListHCNS = () => {
         setError("Không có dữ liệu.");
       } else {
         setData(result.message);
-
-        const initChecked = {}; // Khởi tạo trạng thái checked từ API
+        const initChecked = {}; 
         result.message.forEach((item) => {
           initChecked[item.row_name] = item.checked === 1;
         });
@@ -88,6 +86,8 @@ const ListHCNS = () => {
     const exportData = data.map((item, idx) => ({
       STT: idx + 1,
       "Mã NV": item.ma_nv,
+      "Họ tên": item.ho_ten,
+      "Bộ phận": item.bo_phan,
       "Chế độ": item.che_do,
       "Ngày duyệt": item.ngay_duyet,
       "Từ ngày": item.tu_ngay,
@@ -210,6 +210,14 @@ const ListHCNS = () => {
     selectableRows.length > 0 &&
     selectableRows.every((item) => selectedRows[item.row_name]);
 
+  const filteredData = data.filter((item) => {
+    const isChecked = !!checkedRows[item.row_name];
+
+    if (checkFilter === "checked") return isChecked;
+    if (checkFilter === "unchecked") return !isChecked;
+    return true;
+  });
+
   return (
     <div className="p-2 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
       {/* Bộ lọc */}
@@ -241,6 +249,22 @@ const ListHCNS = () => {
               onChange={(e) => setToDate(e.target.value)}
               className="border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-slate-600 mb-1 block">
+              Lọc
+            </label>
+
+            <select
+              value={checkFilter}
+              onChange={(e) => setCheckFilter(e.target.value)}
+              className="border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Tất cả</option>
+              <option value="unchecked">Chưa check</option>
+              <option value="checked">Đã check</option>
+            </select>
           </div>
 
           <button
@@ -298,6 +322,8 @@ const ListHCNS = () => {
 
                   <th className="px-3 py-4 border-b text-center">STT</th>
                   <th className="px-3 py-4 border-b">Mã NV</th>
+                  <th className="px-3 py-4 border-b">Họ tên</th>
+                  <th className="px-3 py-4 border-b">Bộ phận</th>
                   <th className="px-3 py-4 border-b">Chế độ</th>
                   <th className="px-3 py-4 border-b">Ngày duyệt</th>
                   <th className="px-3 py-4 border-b">Từ ngày</th>
@@ -323,8 +349,8 @@ const ListHCNS = () => {
               </thead>
 
               <tbody>
-                {data.length > 0 ? (
-                  data.map((item, i) => (
+                {filteredData.length > 0 ? (
+                  filteredData.map((item, i) => (
                     <tr
                       key={i}
                       className={`border-b transition-all duration-150 hover:bg-slate-50
@@ -346,6 +372,12 @@ const ListHCNS = () => {
 
                       <td className="px-3 py-3 font-semibold text-slate-700">
                         {item.ma_nv}
+                      </td>
+                      <td className="px-3 py-3 font-semibold text-slate-700">
+                        {item.ho_ten}
+                      </td>
+                      <td className="px-3 py-3 font-semibold text-slate-700">
+                        {item.bo_phan}
                       </td>
 
                       <td className="px-3 py-3">

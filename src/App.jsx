@@ -11,6 +11,7 @@ import viVN from "antd/locale/vi_VN";
 import dayjs from "dayjs";
 import "dayjs/locale/vi";
 import Dashboard from "./TayNong/BieuDo/Dashboard.jsx";
+import { normalizeBoPhan, normalizePhongBan } from "./Utils/normalize.jsx";
 
 const Home = lazy(() => import("./Home"));
 const NotFoundPage = lazy(() => import("./NotFoundPage"));
@@ -52,6 +53,7 @@ const LSRevise = lazy(() => import("./FileKHSX/LSRevise.jsx"));
 const TabKz = lazy(() => import("./Kaizen56/TabKz.jsx"));
 const AddKz = lazy(() => import("./Kaizen56/Crud/AddKz.jsx"));
 const BhldMain = lazy(() => import("./QLBaoHo/BhldMain.jsx"));
+const CanteenOrderForm = lazy(() => import("./Datcom/CanteenOrderForm.jsx"));
 
 const TestCam = lazy(() => import("./TestCamera/TestCam.jsx"));
 const TabCon = lazy(() => import("./Container/TabCon.jsx"));
@@ -61,7 +63,9 @@ const TongHieuSuat = lazy(() => import("./HieuSuatNV/tonghieusuat.jsx"));
 const Viewpccc = lazy(() => import("./PCCC/Viewpccc.jsx"));
 const TabTon = lazy(() => import("./QLTonKH/TabTon.jsx"));
 const BieuDo = lazy(() => import("./QLDT/DangNhap/BieuDo.jsx"));
-const GiaoDienChinh = lazy(() =>import("./QLDT/KhongDangNhap/GiaoDienChinh.jsx"));
+const GiaoDienChinh = lazy(() =>
+  import("./QLDT/KhongDangNhap/GiaoDienChinh.jsx")
+);
 const BaoCaoSX = lazy(() => import("./BaoCaoSX/Main.jsx"));
 const TabMain = lazy(() => import("./XinNghi/TabMain.jsx"));
 const QuanlyCam = lazy(() => import("./QuanLyCamera/Main.jsx"));
@@ -80,6 +84,7 @@ const Manage = lazy(() => import("./DieuXe/Crud/Manage"));
 const TabVT = lazy(() => import("./NewQLVatTu/PC/TabVT.jsx"));
 const TransferNew = lazy(() => import("./NewQLVatTu/Handy/TransferHandy.jsx"));
 const BanTemVTNew = lazy(() => import("./NewQLVatTu/Handy/BanTemVT.jsx"));
+const QLClaim = lazy(() => import("./QLClaim/MainClaim.jsx"));
 const ROOT_PRIVATE_ELEMENT = import.meta.env.DEV ? <Menu /> : <RedirectPage />;
 
 const FULLSCREEN_PRIVATE_PATHS = new Set(["/chon-may-duc", "/calling-system"]);
@@ -179,14 +184,19 @@ const privateRoutes = [
     element: <TongHieuSuat />,
     title: "Tổng hiệu suất",
   },
-  { path: "/ql-bhld", element: <BhldMain /> },
-  { path: "/pccc/*", element: <Viewpccc /> },
+  { path: "/dat-com", element: <CanteenOrderForm />, title: "Đặt cơm" },
+  { path: "/ql-bhld", element: <BhldMain />, title: "Quản lý bảo hộ lao động" },
+  { path: "/pccc/*", element: <Viewpccc />, title: "Quản lý PCCC" },
   { path: "/ton-kh", element: <TabTon />, title: "Quản lý tồn khách hàng" },
   { path: "/quan-ly-cam", element: <QuanlyCam />, title: "Quản lý Camera" },
   { path: "/tay-nong", element: <ListTN />, title: "Tẩy nòng" },
   { path: "/add-tn", element: <AddTN />, title: "Thêm tẩy nòng" },
   { path: "/edit-tn/:name", element: <EditTN />, title: "Cập nhật tẩy nòng" },
-  { path: "/dashboard-tn", element: <Dashboard />, title: "Dashboard tẩy nòng" },
+  {
+    path: "/dashboard-tn",
+    element: <Dashboard />,
+    title: "Dashboard tẩy nòng",
+  },
   { path: "/ql-10-phut", element: <Ql10phut />, title: "Quản lý 10 phút" },
   { path: "/dieu-xe", element: <TabTrip />, title: "Điều xe" },
   { path: "/add-dieu-xe", element: <AddTrip />, title: "Thêm điều xe" },
@@ -197,24 +207,14 @@ const privateRoutes = [
   },
   { path: "/dieu-xe/:name", element: <Manage />, title: "Quản lý điều xe" },
   { path: "/qly-5s", element: <Quanly5s />, title: "Quản lý 5S" },
+  { path: "/don-xin-nghi", element: <TabMain />, title: "Đơn xin nghỉ" },
+  { path: "/ql-claim", element: <QLClaim />, title: "Quản lý claim" },
 ];
 
 const publicRoutes = [
   { path: "/login", element: <Login /> },
-  // {
-  //   path: "/dieu-chuyen",
-  //   element: <TransferHandy />,
-  //   title: "Điều chuyển vật tư",
-  //   noLayout: true,
-  // },
   { path: "/ton-kho", element: <TabVT /> },
   { path: "/dieu-chuyen", element: <TransferNew />, noLayout: true },
-  // {
-  //   path: "/ban-tem-vt",
-  //   element: <BanTemVT />,
-  //   title: "Bắn tem vật tư",
-  //   noLayout: true,
-  // },
   { path: "/ban-tem-vt", element: <BanTemVTNew />, noLayout: true },
   { path: "/input-kho", element: <InputKho />, noLayout: true },
   { path: "/scan", element: <Scan />, title: "Quét mã" },
@@ -229,7 +229,6 @@ const publicRoutes = [
   { path: "/qldt", element: <GiaoDienChinh /> },
   { path: "/qldt/:maNv", element: <GiaoDienChinh /> },
   { path: "/baocaosx", element: <BaoCaoSX />, title: "Báo cáo sản xuất" },
-  { path: "/don-xin-nghi", element: <TabMain /> },
   { path: "/xuat-tp", element: <QLXuatTP /> },
   { path: "/ql-dung-may", element: <QLDungMay /> },
 ];
@@ -259,9 +258,9 @@ const PrivateRoute = ({ children }) => {
               ma_nv: employee.code,
               ho_va_ten: employee.name,
               dien_thoai: employee.phone,
-              bo_phan: employee.departmentName,
+              bo_phan: normalizeBoPhan(employee.departmentName),
               chuc_danh: employee.positionName,
-              phong_ban: employee.displayDepartment,
+              phong_ban: normalizePhongBan(employee.displayDepartment),
               roles: employee.role,
             })
           );

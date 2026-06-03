@@ -18,9 +18,7 @@ const CardSection = ({ icon: Icon, title, children }) => {
           <Icon className="text-white" size={22} />
         </div>
 
-        <h2 className="text-lg md:text-xl font-bold text-white">
-          {title}
-        </h2>
+        <h2 className="text-lg md:text-xl font-bold text-white">{title}</h2>
       </div>
 
       <div className="p-5 text-gray-700 leading-relaxed space-y-3">
@@ -81,31 +79,25 @@ const HDSD = () => {
         </div>
 
         {/* 1 */}
-        <CardSection
-          icon={BookOpen}
-          title="1. Giới thiệu hệ thống"
-        >
+        <CardSection icon={BookOpen} title="1. Giới thiệu hệ thống">
           <p>
-            Phần mềm <b>Đơn Xin Nghỉ</b> hỗ trợ nhân viên tạo, theo
-            dõi và quản lý đơn nghỉ trực tuyến một cách nhanh chóng.
+            Phần mềm <b>Đơn Xin Nghỉ</b> hỗ trợ nhân viên tạo, theo dõi và quản
+            lý đơn nghỉ trực tuyến một cách nhanh chóng.
           </p>
 
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
             <p className="text-sm text-blue-800">
-              ✔️ Hệ thống tự động luân chuyển đơn theo đúng cấp quản lý,
-              đảm bảo minh bạch và đúng quy trình nội bộ.
+              ✔️ Hệ thống tự động luân chuyển đơn theo đúng cấp quản lý, đảm bảo
+              minh bạch và đúng quy trình nội bộ.
             </p>
           </div>
         </CardSection>
 
         {/* 2 */}
-        <CardSection
-          icon={FilePlus2}
-          title="2. Tạo đơn xin nghỉ"
-        >
+        <CardSection icon={FilePlus2} title="2. Tạo đơn xin nghỉ">
           <ol className="space-y-4">
             {[
-              "Bấm nút “Tạo đơn mới” tại màn hình Đơn xin nghỉ.",
+              "Bấm nút “Thêm mới” tại màn hình Đơn xin nghỉ.",
               "Nhập loại nghỉ, thời gian nghỉ và lý do.",
               "Có thể tải lên ảnh hoặc file minh chứng.",
               "Bấm “Gửi đơn” để hoàn tất.",
@@ -114,7 +106,7 @@ const HDSD = () => {
                 key={index}
                 className="flex gap-4 items-start bg-gray-50 rounded-xl p-4"
               >
-                <div className="h-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">
+                <div className="h-9 rounded-full p-2 bg-blue-600 text-white flex items-center justify-center font-bold">
                   {index + 1}
                 </div>
 
@@ -125,15 +117,10 @@ const HDSD = () => {
         </CardSection>
 
         {/* 3 */}
-        <CardSection
-          icon={GitBranch}
-          title="3. Luồng phê duyệt"
-        >
+        <CardSection icon={GitBranch} title="3. Luồng phê duyệt">
           <div className="grid md:grid-cols-3 gap-4">
             <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
-              <div className="font-bold text-blue-700 mb-2">
-                QL Trực Tiếp
-              </div>
+              <div className="font-bold text-blue-700 mb-2">QL Trực Tiếp</div>
 
               <p className="text-sm text-gray-700">
                 Tổ trưởng, Tổ phó, Trưởng ca, NV hỗ trợ quản lý...
@@ -141,9 +128,7 @@ const HDSD = () => {
             </div>
 
             <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-5">
-              <div className="font-bold text-cyan-700 mb-2">
-                QL Bộ Phận
-              </div>
+              <div className="font-bold text-cyan-700 mb-2">QL Bộ Phận</div>
 
               <p className="text-sm text-gray-700">
                 Giám sát, Giám sát cấp cao...
@@ -151,9 +136,7 @@ const HDSD = () => {
             </div>
 
             <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
-              <div className="font-bold text-indigo-700 mb-2">
-                QL Phòng
-              </div>
+              <div className="font-bold text-indigo-700 mb-2">QL Phòng</div>
 
               <p className="text-sm text-gray-700">
                 Phó phòng, Trưởng phòng, TP cấp cao...
@@ -162,16 +145,13 @@ const HDSD = () => {
           </div>
 
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-4">
-            👉 Sau mỗi bước duyệt, hệ thống sẽ tự động cập nhật trạng
-            thái và chuyển sang cấp tiếp theo.
+            👉 Sau mỗi bước duyệt, hệ thống sẽ tự động cập nhật trạng thái và
+            chuyển sang cấp tiếp theo.
           </div>
         </CardSection>
 
         {/* 4 */}
-        <CardSection
-          icon={Settings2}
-          title="4. Trường hợp đặc biệt"
-        >
+        <CardSection icon={Settings2} title="4. Trường hợp đặc biệt">
           <ul className="space-y-3">
             {[
               "QL Phòng có thể duyệt thay khi thiếu cấp quản lý.",
@@ -191,10 +171,7 @@ const HDSD = () => {
         </CardSection>
 
         {/* 5 */}
-        <CardSection
-          icon={Search}
-          title="5. Bộ lọc & tìm kiếm"
-        >
+        <CardSection icon={Search} title="5. Bộ lọc & tìm kiếm">
           <div className="grid md:grid-cols-2 gap-4">
             {[
               "Trạng thái đơn",
@@ -213,15 +190,10 @@ const HDSD = () => {
         </CardSection>
 
         {/* 6 */}
-        <CardSection
-          icon={Paperclip}
-          title="6. Đính kèm file minh chứng"
-        >
+        <CardSection icon={Paperclip} title="6. Đính kèm file minh chứng">
           <div className="grid md:grid-cols-2 gap-4">
             <div className="bg-gray-50 rounded-2xl p-5 border">
-              <div className="font-semibold mb-2">
-                📄 Giấy xác nhận y tế
-              </div>
+              <div className="font-semibold mb-2">📄 Giấy xác nhận y tế</div>
 
               <p className="text-sm text-gray-600">
                 Tải lên giấy xác nhận hoặc giấy ra viện nếu cần.
@@ -229,9 +201,7 @@ const HDSD = () => {
             </div>
 
             <div className="bg-gray-50 rounded-2xl p-5 border">
-              <div className="font-semibold mb-2">
-                🖼️ Hình ảnh minh chứng
-              </div>
+              <div className="font-semibold mb-2">🖼️ Hình ảnh minh chứng</div>
 
               <p className="text-sm text-gray-600">
                 Hỗ trợ tải ảnh thực tế hoặc tài liệu liên quan.
@@ -241,10 +211,7 @@ const HDSD = () => {
         </CardSection>
 
         {/* 7 */}
-        <CardSection
-          icon={ClipboardCheck}
-          title="7. Theo dõi & quản lý đơn"
-        >
+        <CardSection icon={ClipboardCheck} title="7. Theo dõi & quản lý đơn">
           <ul className="grid md:grid-cols-2 gap-4">
             {[
               "Xem toàn bộ đơn cá nhân",
@@ -262,30 +229,77 @@ const HDSD = () => {
           </ul>
         </CardSection>
 
-        {/* 8 */}
-        <CardSection
-          icon={Lightbulb}
-          title="8. Lưu ý chung"
-        >
-          <div className="space-y-3">
-            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-              ❌ Không được chỉnh sửa đơn của người khác.
+        {/* 9 */}
+        <CardSection icon={Lightbulb} title="8. Một số lưu ý quan trọng">
+          <div className="space-y-4">
+            <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+              <div className="font-semibold text-blue-700 mb-1">
+                📌 Quy tắc tính ngày nghỉ
+              </div>
+
+              <ul className="list-disc ml-5 space-y-1 text-sm">
+                <li>Hệ thống tự động tính tổng ngày nghỉ.</li>
+                <li>Nghỉ nửa ngày sẽ được tính 0.5 ngày.</li>
+                <li>Ca đêm sẽ tự động trừ 1 ngày theo quy định.</li>
+                <li>
+                  Nếu nghỉ nhiều khoảng thời gian, vui lòng tạo nhiều dòng riêng
+                  biệt.
+                </li>
+              </ul>
             </div>
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
-              ⚠️ Quản lý chỉ duyệt đơn trong phạm vi được phân quyền.
+            <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
+              <div className="font-semibold text-red-700 mb-1">
+                ❌ Không được tạo ngày nghỉ trùng
+              </div>
+
+              <p className="text-sm text-gray-700">
+                Hệ thống sẽ tự động kiểm tra ngày nghỉ bị trùng lặp. Nếu có ngày
+                bị trùng, đơn sẽ không thể gửi.
+              </p>
             </div>
 
-            <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-              ✅ Vui lòng nhập đầy đủ lý do nghỉ để được duyệt nhanh hơn.
+            <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-4">
+              <div className="font-semibold text-yellow-700 mb-1">
+                ⏰ Thời hạn duyệt đơn
+              </div>
+
+              <p className="text-sm text-gray-700">
+                Các đơn quá hạn nhiều ngày có thể cần HCNS hỗ trợ xử lý. Quản lý
+                nên duyệt đơn sớm để tránh ảnh hưởng chấm công.
+              </p>
+            </div>
+
+            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+              <div className="font-semibold text-indigo-700 mb-1">
+                🔄 Luồng duyệt tự động
+              </div>
+
+              <p className="text-sm text-gray-700">
+                Sau khi được duyệt, hệ thống sẽ tự chuyển trạng thái sang cấp
+                quản lý tiếp theo. Người dùng không cần gửi lại đơn nhiều lần.
+              </p>
+            </div>
+
+            <div className="bg-green-50 border border-green-200 rounded-2xl p-4">
+              <div className="font-semibold text-green-700 mb-1">
+                ✅ Khuyến nghị khi tạo đơn
+              </div>
+
+              <ul className="list-disc ml-5 space-y-1 text-sm">
+                <li>Nhập đầy đủ lý do nghỉ để được duyệt nhanh hơn.</li>
+                <li>Kiểm tra kỹ ngày nghỉ trước khi gửi.</li>
+                <li>Nếu nghỉ nửa buổi, nên tạo riêng từng dòng.</li>
+                <li>Điền thông tin bàn giao công việc rõ ràng.</li>
+              </ul>
             </div>
           </div>
         </CardSection>
 
         {/* FOOTER */}
         <footer className="text-center text-sm text-gray-500 border-t pt-6">
-          © {new Date().getFullYear()} - Hệ thống Quản lý Đơn Xin Nghỉ
-          nội bộ HTMP
+          © {new Date().getFullYear()} - Hệ thống Quản lý Đơn Xin Nghỉ nội bộ
+          HTMP
         </footer>
       </div>
     </div>

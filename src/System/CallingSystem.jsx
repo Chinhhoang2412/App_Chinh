@@ -20,6 +20,7 @@ import SpecMay from "./DungMay/SpecMay";
 
 import { Layout, Button, Tooltip, Typography, Space } from "antd";
 import { BarChartOutlined, HistoryOutlined } from "@ant-design/icons";
+import Scene4M from "./DungMay/Scene4M";
 
 const { Header } = Layout;
 const { Text } = Typography;
@@ -65,7 +66,7 @@ const CallingSystem = () => {
     "QC",
     "KỸ THUẬT",
     "SẢN XUẤT",
-    // "THAY KHUÔN",
+    "4M",
   ];
 
   const handleButtonClick = (button) => {
@@ -76,6 +77,9 @@ const CallingSystem = () => {
   const handleFormSelection = (label) => {
     if (activeButton === "SPEC MÁY") {
       setSelectedMay(label);
+      return;
+    }
+    if (activeButton === "4M") {
       return;
     }
     let formType;
@@ -145,7 +149,7 @@ const CallingSystem = () => {
           </Space>
         </div>
         <div>
-          <div className="grid grid-cols-11 gap-1 m-1">
+          <div className="grid grid-cols-12 gap-1 m-1">
             {buttons.map((button) => (
               <button
                 key={button}
@@ -171,6 +175,8 @@ const CallingSystem = () => {
                 activeButton={activeButton}
                 may={selectedMay}
               />
+            ) : activeButton === "4M" ? (
+              <Scene4M user={user} activeButton={activeButton} />
             ) : activeButton === "DỪNG MÁY" ? (
               <DungMay user={user} activeButton={activeButton} />
             ) : (

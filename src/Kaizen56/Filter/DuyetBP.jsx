@@ -131,7 +131,6 @@ const DuyetBP = () => {
 
     const allowChucVu = ["trưởng phòng", "phó phòng", "trưởng phòng cấp cao"];
 
-    // ✅ check quyền (đã bỏ PC&Log)
     if (value === "Duyệt") {
       if (["A", "B"].includes(normalizedRank)) {
         if (!allowAB.some((v) => chucVu.includes(v))) {

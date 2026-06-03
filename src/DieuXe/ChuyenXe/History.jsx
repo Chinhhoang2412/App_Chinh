@@ -79,6 +79,8 @@ const History = () => {
             "loai_xe",
             "ma_tx",
             "ho_ten_tx",
+            "tg_bd",
+            "tg_kt",
           ]),
           filters: JSON.stringify(filters),
           order_by: "ngay desc",
@@ -105,6 +107,8 @@ const History = () => {
     { title: "Loại xe", dataIndex: "loai_xe" },
     { title: "Mã TX", dataIndex: "ma_tx" },
     { title: "Tài xế", dataIndex: "ho_ten_tx" },
+    { title: "Bắt đầu", dataIndex: "tg_bd" },
+    { title: "Kết thúc (dự kiến)", dataIndex: "tg_kt" },
     { title: "CTM đầu", dataIndex: "ctm_dau" },
     {
       title: "Ảnh CTM đầu",

@@ -11,18 +11,21 @@ import {
   dieuXeSelectStyles,
   dieuXeShell,
 } from "../ui";
+import { khuVucOptions } from "../../XinNghi/Crud/data";
 
 const AddTrip = () => {
   const [form, setForm] = useState({
     ma_nv: "",
     ho_ten: "",
     phong_ban: "",
-    member: [], 
+    member: [],
     muc_dich: "",
     lo_trinh: "",
     tg_yeu_cau: "",
     tg_ve_dk: "",
     dung_cu: "",
+    khu_vuc: "",
+    duyet_gap: 0,
   });
 
   const [nvOpt, setNvOpt] = useState([]);
@@ -131,12 +134,23 @@ const AddTrip = () => {
         tg_yeu_cau: "",
         tg_ve_dk: "",
         dung_cu: "",
+        khu_vuc: "",
+        duyet_gap: 0,
       });
 
       navigate("/dieu-xe");
     } catch {
       toast.error("Lỗi khi gửi đăng ký");
     }
+  };
+
+  const handleCheckboxChange = (e) => {
+    const { name, checked } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: checked ? 1 : 0,
+    }));
   };
 
   return (
@@ -174,12 +188,20 @@ const AddTrip = () => {
 
           <div>
             <div className="mb-2 font-semibold">Họ tên</div>
-            <input value={form.ho_ten} readOnly className={dieuXeReadOnlyInput} />
+            <input
+              value={form.ho_ten}
+              readOnly
+              className={dieuXeReadOnlyInput}
+            />
           </div>
 
           <div>
             <div className="mb-2 font-semibold">Phòng ban</div>
-            <input value={form.phong_ban} readOnly className={dieuXeReadOnlyInput} />
+            <input
+              value={form.phong_ban}
+              readOnly
+              className={dieuXeReadOnlyInput}
+            />
           </div>
 
           {/* 👇 Member */}
@@ -199,11 +221,12 @@ const AddTrip = () => {
 
           <div className="md:col-span-2">
             <div className="mb-2 font-semibold">Mục đích</div>
-            <input
+            <textarea
               name="muc_dich"
               value={form.muc_dich}
               onChange={handleChange}
               className={dieuXeInput}
+              rows="3"
             />
           </div>
 
@@ -247,6 +270,41 @@ const AddTrip = () => {
               onChange={handleChange}
               className={dieuXeInput}
             />
+          </div>
+
+          <div>
+            <div className="mb-2 font-semibold">
+              Khu vực (Sản xuất)
+            </div>
+
+            <select
+              value={form.khu_vuc}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  khu_vuc: e.target.value,
+                }))
+              }
+              className={dieuXeInput}
+            >
+              {khuVucOptions.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="">
+            <label className="flex items-center gap-3 font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                name="duyet_gap"
+                checked={form.duyet_gap === 1}
+                onChange={handleCheckboxChange}
+                className="h-4 w-4"
+              />
+              Duyệt gấp
+            </label>
           </div>
         </div>
       </div>

@@ -36,7 +36,6 @@ const SecureImage = ({ path, apiToken }) => {
 // ==============================================================
 // COMPONENT LỊCH SỬ CHÍNH
 // ==============================================================
-// Đã xóa targetDept ở props, chỉ nhận filterYear từ Component cha
 const LichSuQuanly16tieuchi = ({ filterYear }) => {
   const topRef = useRef(null);
 
@@ -174,6 +173,19 @@ const LichSuQuanly16tieuchi = ({ filterYear }) => {
           ld_ng: null
         };
         updatedBangCd.push(newRow);
+      } else {
+        // Kiểm tra điều kiện hoàn thiện toàn bộ phiếu
+        const isAllResolved = updatedBangCd.every(row => {
+          const isProblemRow = parseFloat(row.diem) <= 3;
+          if (isProblemRow) {
+            return row.danh_gia_skp && row.danh_gia_skp.trim() !== "";
+          }
+          return true;
+        });
+
+        if (isAllResolved) {
+          newStatus = "Đã hoàn thiện";
+        }
       }
 
       const payload = {
@@ -202,7 +214,6 @@ const LichSuQuanly16tieuchi = ({ filterYear }) => {
       setIsLoadingHistory(false);
     }
   };
-
 
   // Hàm render giao diện Modal thông tin chi tiết
   const renderDetailModal = () => {
@@ -467,7 +478,6 @@ const LichSuQuanly16tieuchi = ({ filterYear }) => {
       {/* MÀN HÌNH 2: XEM CHI TIẾT PHIẾU CŨ */}
       {/* ========================================================== */}
       {activeView === 'DETAIL' && selectedRecord && (
-        // ... (Phần UI DETAIL giữ nguyên như cũ) ...
         <div className="animate-fade-in mt-2">
           <button onClick={() => setActiveView('LIST')} className="mb-6 text-blue-800 font-black text-sm flex items-center gap-1.5 hover:underline bg-white px-4 py-2.5 rounded-lg border border-gray-300 shadow-sm w-max transition-colors hover:bg-gray-100">
               ← QUAY LẠI DANH SÁCH

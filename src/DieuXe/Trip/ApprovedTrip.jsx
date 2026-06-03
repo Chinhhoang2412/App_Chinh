@@ -53,7 +53,7 @@ const ApprovedTrip = () => {
     setLoading(true);
     try {
       const res = await fetch(
-        `https://apps.htmp.vn:444/api/resource/Dieu xe?limit=1000&fields=["name","tg_yeu_cau","tg_ve_dk","ma_nv","ho_ten","phong_ban","muc_dich","lo_trinh","dung_cu","trang_thai"]&filters=[["tg_yeu_cau",">=","${fromDateTime}"],["tg_yeu_cau","<=","${toDateTime}"],["trang_thai","=","Duyệt"],["phong_ban","=","${phongBanUser}"]]&order_by=tg_yeu_cau asc`,
+        `https://apps.htmp.vn:444/api/resource/Dieu xe?limit=1000&fields=["name","tg_yeu_cau","tg_ve_dk","ma_nv","ho_ten","phong_ban","muc_dich","lo_trinh","dung_cu","trang_thai","duyet_gap"]&filters=[["tg_yeu_cau",">=","${fromDateTime}"],["tg_yeu_cau","<=","${toDateTime}"],["trang_thai","=","Duyệt"]]&order_by=tg_yeu_cau asc`,
         {
           headers: {
             Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
@@ -206,6 +206,7 @@ const ApprovedTrip = () => {
                 <th className="px-4 py-3 text-left">Dụng cụ mang theo</th>
                 <th className="px-4 py-3 text-left">TG yêu cầu</th>
                 <th className="px-4 py-3 text-left">TG về dự kiến</th>
+                <th className="px-4 py-3 text-left">Duyệt gấp</th>
                 <th className="px-4 py-3 text-left">Trạng thái</th>
               </tr>
             </thead>
@@ -262,6 +263,15 @@ const ApprovedTrip = () => {
                   <td className="px-4 py-3">
                     {formatDateTimeDisplay(item.tg_ve_dk)}
                   </td>
+                  <td className="px-4 py-3 text-center">
+                    {item.duyet_gap === 1 ? (
+                      <span className="inline-flex rounded-full bg-red-100 px-2 text-xs text-red-700">
+                        Gấp
+                      </span>
+                    ) : (
+                      ""
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <span className={getStatusBadgeClass(item.trang_thai)}>
                       {item.trang_thai}
@@ -283,12 +293,15 @@ const ApprovedTrip = () => {
         onClose={() => setOpenDieuXeModal(false)}
         onSuccess={() => {
           setOpenDieuXeModal(false);
+          setSelectedRows([]);
           fetchTrips();
         }}
         ids={selectedRows}
-        loTrinh={
-          data.find((item) => selectedRows.includes(item.name))?.lo_trinh || ""
-        }
+        loTrinh={data
+          .filter((item) => selectedRows.includes(item.name))
+          .map((item) => item.lo_trinh)
+          .filter(Boolean)
+          .join(" - ")}
       />
     </div>
   );

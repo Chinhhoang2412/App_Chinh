@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import PendingTrip from "./Trip/PendingTrip";
 import ApprovedTrip from "./Trip/ApprovedTrip";
 import { Link, useSearchParams } from "react-router-dom";
@@ -9,84 +9,117 @@ import End from "./ChuyenXe/End";
 import History from "./ChuyenXe/History";
 import BieuDo from "./BieuDo/BieuDo";
 import HDSD from "./HDSD/HDSD";
+import TongHop from "./Trip/TongHop";
+
+const restrictedTabs = ["approved", "start", "end", "complete", "bieudo"];
+
+const normalizeText = (value = "") =>
+  value
+    .toString()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+const isHanhChinhNhanSu = (employee) => {
+  const phongBan = normalizeText(employee?.phong_ban);
+  const boPhan = normalizeText(employee?.bo_phan);
+
+  return (
+    boPhan === "hcns" ||
+    boPhan.includes("hanh chinh nhan su") ||
+    phongBan.includes("hanh chinh nhan su")
+  );
+};
 
 const TabTrip = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [openMenu, setOpenMenu] = useState(false);
-  const [isHCNS, setIsHCNS] = useState(false);
+  const [employee, setEmployee] = useState(null);
+
   const activeTab = searchParams.get("tab") || "pending";
 
   useEffect(() => {
     const stored = localStorage.getItem("employee");
 
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      const phongBan = parsed.phong_ban?.toLowerCase() || "";
+    if (!stored) return;
 
-      if (phongBan.includes("hành chính nhân sự")) {
-        setIsHCNS(true);
-      }
+    try {
+      const parsedEmployee = JSON.parse(stored);
+      setEmployee(parsedEmployee);
+    } catch (error) {
+      console.error("Không parse được employee:", error);
+      setEmployee(null);
     }
   }, []);
+
+  const isHCNS = useMemo(() => {
+    return isHanhChinhNhanSu(employee);
+  }, [employee]);
+
+  useEffect(() => {
+    if (!isHCNS && restrictedTabs.includes(activeTab)) {
+      setSearchParams({ tab: "pending" }, { replace: true });
+    }
+  }, [activeTab, isHCNS, setSearchParams]);
 
   const tabs = [
     { key: "hdsd", label: "Hướng dẫn sử dụng" },
     { key: "order", label: "Tạo yêu cầu" },
     { key: "pending", label: "Chờ duyệt" },
-    { key: "approved", label: "Đã duyệt" },
-    { key: "start", label: "Bắt đầu", condition: isHCNS },
-    { key: "end", label: "Kết thúc", condition: isHCNS },
-    { key: "complete", label: "Hoàn thành", condition: isHCNS },
-    { key: "bieudo", label: "Biểu đồ", condition: isHCNS },
+    { key: "tonghop", label: "Tổng hợp" },
+    { key: "approved", label: "Đã duyệt", hcnsOnly: true },
+
+    // Chỉ HCNS được thấy và vào các tab này
+    { key: "start", label: "Bắt đầu", hcnsOnly: true },
+    { key: "end", label: "Kết thúc", hcnsOnly: true },
+    { key: "complete", label: "Hoàn thành", hcnsOnly: true },
+    { key: "bieudo", label: "Biểu đồ", hcnsOnly: true },
   ];
 
+  const visibleTabs = tabs.filter((tab) => !tab.hcnsOnly || isHCNS);
+
   const handleTabChange = (key) => {
+    if (restrictedTabs.includes(key) && !isHCNS) {
+      setSearchParams({ tab: "pending" });
+      return;
+    }
+
     setSearchParams({ tab: key });
   };
 
-
   const renderTabContent = () => {
+    if (restrictedTabs.includes(activeTab) && !isHCNS) {
+      return <PendingTrip />;
+    }
+
     switch (activeTab) {
       case "hdsd":
         return <HDSD />;
+
       case "order":
         return <MyOrder />;
+
       case "pending":
         return <PendingTrip />;
+
+      case "tonghop":
+        return <TongHop />;
+
       case "approved":
         return <ApprovedTrip />;
+
       case "start":
-        return isHCNS ? (
-          <Start />
-        ) : (
-          <div className="text-red-500 font-semibold">
-            Bạn không có quyền truy cập tab này.
-          </div>
-        );
+        return <Start />;
+
       case "end":
-        return isHCNS ? (
-          <End />
-        ) : (
-          <div className="text-red-500 font-semibold">
-            Bạn không có quyền truy cập tab này.
-          </div>
-        );
+        return <End />;
+
       case "complete":
-        return isHCNS ? (
-          <History />
-        ) : (
-          <div className="text-red-500 font-semibold">
-            Bạn không có quyền truy cập tab này.
-          </div>
-        );
+        return <History />;
+
       case "bieudo":
-        return isHCNS ? (
-          <BieuDo />
-        ) : (
-          <div className="text-red-500 font-semibold">
-            Bạn không có quyền truy cập tab này.
-          </div>
-        );
+        return <BieuDo />;
       default:
         return <PendingTrip />;
     }
@@ -109,23 +142,19 @@ const TabTrip = () => {
                 Quay lại
               </Link>
 
-              {tabs.map((tab) => {
-                if (tab.condition === false) return null;
-
-                return (
-                  <button
-                    key={tab.key}
-                    onClick={() => handleTabChange(tab.key)}
-                    className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                      activeTab === tab.key
-                        ? "bg-gradient-to-r from-cyan-500 to-emerald-500 text-white shadow-lg"
-                        : "bg-white text-slate-600 shadow-sm hover:bg-cyan-50"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+              {visibleTabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => handleTabChange(tab.key)}
+                  className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+                    activeTab === tab.key
+                      ? "bg-gradient-to-r from-cyan-500 to-emerald-500 text-white shadow-lg"
+                      : "bg-white text-slate-600 shadow-sm hover:bg-cyan-50"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -156,26 +185,22 @@ const TabTrip = () => {
             Quay lại
           </Link>
 
-          {tabs.map((tab) => {
-            if (tab.condition === false) return null;
-
-            return (
-              <button
-                key={tab.key}
-                onClick={() => {
-                  handleTabChange(tab.key);
-                  setOpenMenu(false);
-                }}
-                className={`px-3 py-2 rounded text-left ${
-                  activeTab === tab.key
-                    ? "bg-cyan-500 text-white"
-                    : "bg-gray-100"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+          {visibleTabs.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => {
+                handleTabChange(tab.key);
+                setOpenMenu(false);
+              }}
+              className={`px-3 py-2 rounded text-left ${
+                activeTab === tab.key
+                  ? "bg-cyan-500 text-white"
+                  : "bg-gray-100"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
     </div>

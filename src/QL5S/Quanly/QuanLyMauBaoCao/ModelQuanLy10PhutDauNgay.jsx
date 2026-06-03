@@ -7,7 +7,7 @@ const DOCTYPE_CONFIG = "QL nhan vien va hang muc";
 const UPLOAD_TEMP_URL = "https://apps.htmp.vn:445/api/upload-temp-kaizen";
 const COMMIT_IMAGE_URL = "https://apps.htmp.vn:445/api/commit-kaizen-image";
 
-const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, masterHangMuc }) => {
+const ModelQuanLy10PhutDauNgay = ({ onClose, currentUserBoPhan, masterHangMuc }) => {
   const [loading, setLoading] = useState(false);
   const [configList, setConfigList] = useState([]);
   const [editingConfig, setEditingConfig] = useState(null); 
@@ -16,6 +16,9 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
   const [filteredHm, setFilteredHm] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredNewStaff, setFilteredNewStaff] = useState([]);
+
+  // 🟢 STATE LƯU DANH SÁCH NHÂN VIÊN THEO BỘ PHẬN TỪ API MỚI
+  const [deptStaffList, setDeptStaffList] = useState([]);
 
   // 🟢 STATES QUẢN LÝ KHO HẠNG MỤC CHUNG
   const [localMasterHm, setLocalMasterHm] = useState([]);
@@ -34,6 +37,31 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
     fetchConfigList();
   }, []);
 
+  // 🟢 TỰ ĐỘNG GỌI API LẤY NHÂN VIÊN THEO BỘ PHẬN KHI MỞ MODAL HOẶC ĐỔI BỘ PHẬN
+  useEffect(() => {
+    if (currentUserBoPhan) {
+      fetchActiveEmployees();
+    }
+  }, [currentUserBoPhan]);
+
+ const fetchActiveEmployees = async () => {
+    try {
+      const res = await fetch(`${BASE_URL}/api/method/ql_cong_viec_htmp.api.5s1.get_active_employees_by_dept?bo_phan=${encodeURIComponent(currentUserBoPhan)}`, {
+        headers: { 'Authorization': TOKEN }
+      });
+      const result = await res.json();
+      
+      // 🟢 SỬA LỖI TẠI ĐÂY: Trích xuất dữ liệu từ object "message" của Frappe
+      const responseData = result.message ? result.message : result;
+
+      if (responseData.status === "success" || responseData.data) {
+        setDeptStaffList(responseData.data || []);
+      }
+    } catch (e) {
+      console.error("Lỗi tải danh sách nhân viên theo bộ phận:", e);
+    }
+  };
+
   const getImageUrl = (anh) => {
     if (!anh) return "";
     if (anh.startsWith("http")) return anh;
@@ -41,7 +69,6 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
     return `https://apps.htmp.vn:445${cleanPath}`; 
   };
 
-  // 🟢 ĐÃ SỬA: Bổ sung lấy ten_nv và bo_phan trực tiếp từ API
   const fetchConfigList = async () => {
     setLoading(true);
     try {
@@ -63,23 +90,21 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
       ma_nv: '',
       ten_nv: '',
       bo_phan: '',
-      hang_muc_ql: [],
+      hang_muc_ql: Array.from({ length: 5 }, () => ({ hang_muc: '', cach_thuc: '', thoi_gian: '' })),
       table_anh: []
     });
   };
 
+  // 🟢 THAY ĐỔI LOGIC LỌC: Sử dụng mảng deptStaffList và các key ma_nv, ho_va_ten từ API mới
   const handleNewStaffInput = (val) => {
     setEditingConfig({ ...editingConfig, ma_nv: val.toUpperCase(), ten_nv: '', bo_phan: '' });
     if (val.length > 1) {
       const keyword = val.toLowerCase();
-      const suggestions = allStaff
+      const suggestions = deptStaffList
         .filter(s => {
-          const ma = (s.ma_nv || s.manv || '').toLowerCase();
-          const ten = (s.ho_ten || s.tennv || s.ten_nv || '').toLowerCase();
-          const bp = s.bo_phan || s.bophan || s.phong_ban;
-          
-          const isMatchDept = !currentUserBoPhan || bp === currentUserBoPhan;
-          return (ma.includes(keyword) || ten.includes(keyword)) && isMatchDept;
+          const ma = (s.ma_nv || '').toLowerCase();
+          const ten = (s.ho_va_ten || '').toLowerCase();
+          return ma.includes(keyword) || ten.includes(keyword);
         })
         .slice(0, 10); 
       setFilteredNewStaff(suggestions);
@@ -110,8 +135,10 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
   const handleSaveConfig = async () => {
     if (!editingConfig || !editingConfig.ma_nv) return alert("Vui lòng nhập Mã Nhân Viên!");
 
+    const rawMaNv = String(editingConfig.ma_nv).split(' - ')[0].trim();
+
     if (editingConfig.isNew) {
-      const isExist = configList.some(c => c.ma_nv === editingConfig.ma_nv);
+      const isExist = configList.some(c => c.ma_nv === rawMaNv);
       if (isExist) {
         return alert("Nhân viên này đã có bảng tiêu chuẩn! Vui lòng tìm kiếm ở ngoài và ấn Sửa thay vì Thêm mới.");
       }
@@ -128,12 +155,15 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
 
     setLoading(true);
     try {
-      // 🟢 ĐÃ SỬA: Đẩy ten_nv và bo_phan lên server lưu lại
+      const validHangMucQl = editingConfig.hang_muc_ql.filter(
+          row => row.hang_muc && String(row.hang_muc).trim() !== ''
+      );
+
       const bodyData = {
-        ma_nv: editingConfig.ma_nv,
+        ma_nv: rawMaNv,
         ten_nv: editingConfig.ten_nv || '',
         bo_phan: editingConfig.bo_phan || '',
-        hang_muc_ql: editingConfig.hang_muc_ql,
+        hang_muc_ql: validHangMucQl,
         table_anh: editingConfig.table_anh
       };
 
@@ -157,7 +187,8 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
         alert(`Có lỗi xảy ra: ${err.exception?.split(':').pop() || 'Lỗi Server'}`);
       }
     } catch (e) {
-      alert("Lỗi mạng khi lưu cấu hình!");
+      console.error("Lỗi:", e);
+      alert("Lỗi mạng khi lưu cấu hình! Chi tiết: " + e.message);
     } finally {
       setLoading(false);
     }
@@ -286,18 +317,34 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
     }
   };
 
-  // 🟢 ĐÃ SỬA: Lấy ten_nv và bo_phan từ API (item.ten_nv) thay vì phụ thuộc 100% vào allStaff
+  // 🟢 MAP TÊN NV: Khớp mã nhân viên dựa trên mảng deptStaffList mới
+  // 🟢 MAP TÊN NV VÀ LỌC THEO BỘ PHẬN
   const displayConfigs = configList
     .map(item => {
-      const staffInfo = allStaff.find(s => s.manv === item.ma_nv || s.ma_nv === item.ma_nv) || {};
+      const staffInfo = deptStaffList.find(s => s.ma_nv === item.ma_nv) || {};
       return {
         ...item,
-        ten_nv: item.ten_nv || staffInfo.ho_ten || staffInfo.tennv || staffInfo.ten_nv || 'Chưa có tên',
-        bo_phan: item.bo_phan || staffInfo.bo_phan || staffInfo.bophan || staffInfo.phong_ban || 'Chưa rõ'
+        ten_nv: item.ten_nv || staffInfo.ho_va_ten || 'Chưa có tên',
+        bo_phan: item.bo_phan || currentUserBoPhan || 'Chưa rõ'
       };
     })
     .filter(item => {
-      const isSameBoPhan = currentUserBoPhan ? (item.bo_phan === currentUserBoPhan) : true;
+      let isSameBoPhan = true;
+      
+      if (currentUserBoPhan) {
+        // 🟢 Chuẩn hóa dữ liệu: Chuyển tất cả về chữ thường để so sánh an toàn
+        const safeItemBoPhan = (item.bo_phan || "").toLowerCase();
+        const safeCurrentBoPhan = currentUserBoPhan.toLowerCase();
+
+        // LOGIC NEW MODEL (Cũng áp dụng so sánh bằng chữ thường)
+        if (safeCurrentBoPhan === "phòng new model" || safeCurrentBoPhan === "new model") {
+          isSameBoPhan = (safeItemBoPhan === "new model" || safeItemBoPhan === "phòng new model");
+        } else {
+          // LOGIC CHUNG: Đã triệt tiêu sự khác biệt hoa/thường
+          isSameBoPhan = (safeItemBoPhan === safeCurrentBoPhan);
+        }
+      }
+
       const keyword = searchTerm.toLowerCase();
       const matchesSearch = item.ma_nv.toLowerCase().includes(keyword) || item.ten_nv.toLowerCase().includes(keyword);
       return isSameBoPhan && matchesSearch;
@@ -312,7 +359,7 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
             <h2 className="text-lg">
               {editingConfig.isNew 
                 ? "Thêm Mới Tiêu Chuẩn 5S Cho Nhân Viên" 
-                : `Sửa Cấu Hình: ${editingConfig.ma_nv} - ${editingConfig.ten_nv || ''}`}
+                : `Sửa Cấu Hình: ${editingConfig.ma_nv} ${editingConfig.ten_nv ? `- ${editingConfig.ten_nv}` : ''}`}
             </h2>
             <button onClick={() => setEditingConfig(null)} className="text-2xl leading-none hover:text-red-200">&times;</button>
           </div>
@@ -334,6 +381,7 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                     className={`w-full border-2 rounded-lg p-3 outline-none focus:border-blue-500 font-black text-blue-800 uppercase transition-all ${!editingConfig.isNew ? 'bg-gray-100 cursor-not-allowed' : 'bg-white shadow-inner'}`}
                   />
                   
+                  {/* 🟢 DANH SÁCH GỢI Ý KHI THÊM MỚI */}
                   {editingConfig.isNew && filteredNewStaff.length > 0 && (
                     <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 shadow-2xl max-h-48 overflow-y-auto rounded-lg z-50">
                       {filteredNewStaff.map((staff, i) => (
@@ -342,24 +390,27 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                           className="p-3 hover:bg-blue-50 cursor-pointer text-sm border-b border-gray-50 last:border-0"
                           onMouseDown={(e) => {
                             e.preventDefault(); 
-                            // 🟢 ĐÃ SỬA: Lưu tên và bộ phận vào state để push lên server
+                            
+                            const selectedMa = staff.ma_nv || '';
+                            const selectedTen = staff.ho_va_ten || '';
+
                             setEditingConfig({ 
                               ...editingConfig, 
-                              ma_nv: staff.ma_nv || staff.manv,
-                              ten_nv: staff.ho_ten || staff.tennv || staff.ten_nv || '',
-                              bo_phan: staff.bo_phan || staff.bophan || staff.phong_ban || ''
+                              ma_nv: `${selectedMa} - ${selectedTen}`, 
+                              ten_nv: selectedTen,
+                              bo_phan: currentUserBoPhan || ''
                             });
+                            
                             setFilteredNewStaff([]); 
                           }}
                         >
-                          <strong className="text-blue-800">{staff.ma_nv || staff.manv}</strong> - <span className="text-gray-600">{staff.ho_ten || staff.tennv || staff.ten_nv}</span>
+                          <strong className="text-blue-800">{staff.ma_nv}</strong> - <span className="text-gray-600">{staff.ho_va_ten}</span>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
                 
-                {/* 🟢 ĐÃ SỬA: Hiển thị tên nhân viên bên phải ô nhập mã */}
                 {editingConfig.ten_nv && (
                   <div className="flex-1 bg-blue-50 border-2 border-blue-100 rounded-lg p-3 flex items-center shadow-sm">
                     <span className="font-bold text-blue-900 uppercase">👤 {editingConfig.ten_nv}</span>
@@ -386,7 +437,7 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                     Quản Lý Kho Hạng Mục
                   </button>
                   <button 
-                    onClick={() => addRow('hang_muc_ql', { hang_muc: '', cach_thuc: '' })}
+                    onClick={() => addRow('hang_muc_ql', { hang_muc: '', cach_thuc: '', thoi_gian: '' })}
                     className="bg-blue-500 text-white px-4 py-1.5 rounded-lg shadow-sm text-xs font-bold hover:bg-blue-600 transition active:scale-95"
                   >
                     + Thêm Hạng Mục NV
@@ -397,7 +448,8 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                 {editingConfig.hang_muc_ql.map((row, idx) => (
                   <div key={idx} className={`flex gap-3 items-start relative ${activeHmIdx === idx ? 'z-50' : 'z-10'}`}>
                     <div className="w-6 pt-2 text-center text-gray-400 font-bold text-xs">{idx + 1}</div>
-                    <div className="flex-1 relative">
+                    
+                    <div className="flex-[2] relative">
                       <input 
                         placeholder="Tìm & chọn hạng mục..." 
                         value={row.hang_muc || ''} 
@@ -427,12 +479,22 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                         </div>
                       )}
                     </div>
+                    
                     <input 
                       placeholder="Cách thức kiểm tra..." 
                       value={row.cach_thuc || ''} 
                       onChange={(e) => updateHangMucField(idx, 'cach_thuc', e.target.value)}
-                      className="flex-1 border-2 border-gray-100 rounded-lg p-2.5 text-sm outline-none focus:border-blue-500 bg-gray-50"
+                      className="flex-[2] border-2 border-gray-100 rounded-lg p-2.5 text-sm outline-none focus:border-blue-500 bg-gray-50"
                     />
+
+                    <input 
+                      type="number"
+                      placeholder="Giây" 
+                      value={row.thoi_gian || ''} 
+                      onChange={(e) => updateHangMucField(idx, 'thoi_gian', e.target.value)}
+                      className="w-24 border-2 border-gray-100 rounded-lg p-2.5 text-sm text-center outline-none focus:border-blue-500 bg-gray-50 font-bold"
+                    />
+
                     <button 
                       onClick={() => removeRow('hang_muc_ql', idx)} 
                       className="bg-red-50 text-red-500 w-10 h-10 flex items-center justify-center rounded-lg border border-red-100 hover:bg-red-100 shrink-0 font-bold text-lg"
@@ -506,7 +568,7 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
           </div>
         </div>
 
-        {/* ========================================================================= */}
+        {/* ================= MODAL QUẢN LÝ KHO HẠNG MỤC CHUNG ================= */}
         {showHangMucModal && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[300] p-4">
             <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in duration-200">
@@ -560,7 +622,7 @@ const ModelQuanLy10PhutDauNgay = ({ onClose, allStaff, currentUserBoPhan, master
                             {hm.cach_thuc || <span className="italic opacity-50">Chưa có mô tả cách thức kiểm tra</span>}
                           </div>
                         </div>
-                    ))}
+                      ))}
                     {localMasterHm.filter(hm => hm.hang_muc.toLowerCase().includes(hmSearchTerm.toLowerCase())).length === 0 && (
                       <div className="text-center text-gray-400 py-10 italic">Không tìm thấy hạng mục nào. Bấm "Tạo Mới" để thêm vào kho.</div>
                     )}

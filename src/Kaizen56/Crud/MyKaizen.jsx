@@ -261,14 +261,14 @@ const MyKaizen = () => {
                     Sửa
                   </button>
                 </td>
-                {/* <td className="border border-black p-2">
+                <td className="border border-black p-2">
                   <button
                     onClick={() => handleDelete(e.name, e.tp_duyet)}
                     className="text-red-600 hover:underline font-medium"
                   >
                     Xoá
                   </button>
-                </td> */}
+                </td>
               </tr>
             ))}
             {sortedData.length === 0 && (

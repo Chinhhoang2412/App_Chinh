@@ -4,8 +4,6 @@ import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { toast } from "react-toastify";
 
-
-
 const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
   const [data, setData] = useState([]);
 
@@ -264,27 +262,22 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
   );
 
   const canUpTonByDate = () => {
-  if (!toDate) return false;
+    if (!toDate) return false;
 
-  const selectedDate = new Date(toDate);
-  const today = new Date();
+    const selectedDate = new Date(toDate);
+    const today = new Date();
 
-  const selectedMonth = selectedDate.getMonth() + 1;
-  const selectedYear = selectedDate.getFullYear();
+    const targetMonthIndex =
+      selectedDate.getFullYear() * 12 + selectedDate.getMonth() + 1;
 
-  const currentMonth = today.getMonth() + 1;
-  const currentYear = today.getFullYear();
+    const currentMonthIndex = today.getFullYear() * 12 + today.getMonth();
 
-  // Chỉ cho phép up nếu kỳ tồn là tháng hiện tại
-  // hoặc tháng sau so với tháng hiện tại
-  const selectedMonthIndex = selectedYear * 12 + selectedMonth;
-  const currentMonthIndex = currentYear * 12 + currentMonth;
-
-  return (
-    selectedMonthIndex === currentMonthIndex ||
-    selectedMonthIndex === currentMonthIndex + 1
-  );
-};
+    // Cho phép nếu tháng được up là tháng hiện tại hoặc tháng sau
+    return (
+      targetMonthIndex === currentMonthIndex ||
+      targetMonthIndex === currentMonthIndex + 1
+    );
+  };
 
   const upTonThangSau = async () => {
     if (!fromDate || !toDate) {
@@ -401,7 +394,7 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
         >
           Xuất KHSX
         </button>
-        <button
+        {/* <button
           onClick={upTonThangSau}
           disabled={isUploadingTon}
           className={`p-1 rounded text-white ${
@@ -411,7 +404,7 @@ const ListTonCuoi = ({ fromDate, toDate, setParentData }) => {
           }`}
         >
           {isUploadingTon ? "Đang up..." : "Up tồn tháng sau"}
-        </button>
+        </button> */}
       </div>
 
       {/* Bảng dữ liệu */}

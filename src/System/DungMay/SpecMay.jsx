@@ -124,6 +124,24 @@ const SpecMay = ({ may }) => {
 
           <Field label="Trục Vít" value={machine.screw} />
 
+          <Field
+            label="Shot Size"
+            value={
+              machine.machineSpecification?.shotSizeCm3
+                ? `${machine.machineSpecification.shotSizeCm3} cm³`
+                : "-"
+            }
+          />
+
+          <Field
+            label="Shot Weight"
+            value={
+              machine.machineSpecification?.shotWeightG
+                ? `${machine.machineSpecification.shotWeightG} g`
+                : "-"
+            }
+          />
+
           <Field label="Kích Thước" value={machine.dimension} />
 
           <Field label="Vị Trí" value={machine.position} />
@@ -157,7 +175,6 @@ const SpecMay = ({ may }) => {
                 <th className="border p-2">Ngày Bắt Đầu SX</th>
 
                 <th className="border p-2">Ngày Xuất Xưởng</th>
-
               </tr>
             </thead>
 

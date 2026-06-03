@@ -77,7 +77,7 @@ const TabMain = () => {
     <div className="min-h-screen bg-slate-100">
       {/* TAB BAR */}
       <div className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
-        <div className="flex items-center gap-2 overflow-x-auto px-4 py-3">
+        <div className="flex items-center gap-2 px-4 py-3">
           {renderTabButton("HDSD", "📘 HDSD")}
           {renderTabButton("personal", "👤 Cá nhân")}
           {renderTabButton("phong-ban", "🏢 Phòng ban")}
@@ -88,7 +88,7 @@ const TabMain = () => {
       </div>
 
       {/* CONTENT */}
-      <div className="p-4">{renderTabContent()}</div>
+      <div className="p-1">{renderTabContent()}</div>
     </div>
   );
 };

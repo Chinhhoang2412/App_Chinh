@@ -2,25 +2,26 @@ import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import Select from "react-select";
 
-const Manage = ({ open, onClose, onSuccess, ids = [], loTrinh = "" }) => {
-  if (!open) return null;
+const API_BASE = "https://apps.htmp.vn:444";
 
-  const [form, setForm] = useState({
+const Manage = ({ open, onClose, onSuccess, ids = [], loTrinh = "" }) => {
+  const getTodayVN = () => {
+    return new Date().toLocaleDateString("en-CA", {
+      timeZone: "Asia/Ho_Chi_Minh",
+    });
+  };
+
+  const emptyForm = {
     bien_so: "",
     loai_xe: "",
     ma_tx: "",
     ho_ten_tx: "",
-  });
-
-  const getTodayVN = () => {
-    const now = new Date();
-    const vnOffset = 7 * 60;
-    const localOffset = now.getTimezoneOffset();
-    const vnTime = new Date(now.getTime() + (vnOffset + localOffset) * 60000);
-    return vnTime.toISOString().slice(0, 10);
+    tg_bd: "",
+    tg_kt: "",
   };
 
-  const [tgDieuXe, setTgDieuXe] = useState(getTodayVN());
+  const [form, setForm] = useState(emptyForm);
+  const [tgDieuXe, setTgDieuXe] = useState(() => getTodayVN());
 
   const [chuyenXeOpt, setChuyenXeOpt] = useState([]);
   const [selectedCX, setSelectedCX] = useState(null);
@@ -31,277 +32,459 @@ const Manage = ({ open, onClose, onSuccess, ids = [], loTrinh = "" }) => {
   const [selectedCar, setSelectedCar] = useState(null);
   const [selectedDriver, setSelectedDriver] = useState(null);
 
+  const [loadingOptions, setLoadingOptions] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
   const authHeader = {
     Authorization: "token 422e900aa1fee43:d0cc88ed0f4c948",
     "Content-Type": "application/json",
   };
 
-  const fetchChuyenXe = async () => {
-    try {
-      const today = new Date().toISOString().split("T")[0];
+  const NoDriver = ["Bfast", "Hồng Thơm", "Taxi", "Xe ôm"];
+  const isNoDriver = NoDriver.some(
+    (x) => x.toLowerCase() === (form.loai_xe || "").toLowerCase()
+  );
 
-      const res = await fetch(
-        `https://apps.htmp.vn:444/api/resource/Chuyen xe?fields=["name","ten","bien_so", "loai_xe", "ma_tx", "ho_ten_tx"]&filters=[["ngay","=","${tgDieuXe}"]]`,
-        { headers: authHeader }
-      );
-      const rs = await res.json();
+  const makeResourceUrl = (doctype, params = {}) => {
+    const query = new URLSearchParams();
 
-      setChuyenXeOpt(
-        (rs.data || []).map((c) => ({
-          value: c.name,
-          label: c.ten || c.name,
-          data: c,
-        }))
-      );
-    } catch (err) {
-      console.error(err);
+    Object.entries(params).forEach(([key, value]) => {
+      query.set(key, typeof value === "string" ? value : JSON.stringify(value));
+    });
+
+    return `${API_BASE}/api/resource/${encodeURIComponent(
+      doctype
+    )}?${query.toString()}`;
+  };
+
+  const requestJson = async (url, options = {}) => {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        ...authHeader,
+        ...(options.headers || {}),
+      },
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      console.error("API error:", data);
+      throw new Error(data?.message || "Lỗi API");
     }
+
+    return data;
+  };
+
+  const resetSelection = () => {
+    setForm(emptyForm);
+    setSelectedCX(null);
+    setSelectedCar(null);
+    setSelectedDriver(null);
+    setNewCXName(loTrinh || "");
+  };
+
+  const fetchChuyenXe = async () => {
+    const url = makeResourceUrl("Chuyen xe", {
+      fields: [
+        "name",
+        "ten",
+        "bien_so",
+        "loai_xe",
+        "ma_tx",
+        "ho_ten_tx",
+        "tg_bd",
+        "tg_kt",
+      ],
+      filters: [
+        ["ngay", "=", tgDieuXe],
+        ["status", "=", "Khởi tạo"],
+      ],
+    });
+
+    const rs = await requestJson(url);
+
+    return (rs.data || []).map((c) => ({
+      value: c.name,
+      label: c.ten || c.name,
+      data: c,
+    }));
   };
 
   const fetchCar = async () => {
-    try {
-      const res = await fetch(
-        `https://apps.htmp.vn:444/api/resource/List car?fields=["name","loai_xe"]&filters=[["trang_thai","=","Free"]]`,
-        { headers: authHeader }
-      );
-      const rs = await res.json();
+    const url = makeResourceUrl("List car", {
+      fields: ["name", "loai_xe"],
+      filters: [["trang_thai", "=", "Free"]],
+    });
 
-      setCarOpt(
-        (rs.data || []).map((c) => ({
-          value: c.name,
-          label: c.name,
-          data: c,
-        }))
-      );
-    } catch (err) {
-      console.error(err);
-    }
+    const rs = await requestJson(url);
+
+    return (rs.data || []).map((c) => ({
+      value: c.name,
+      label: c.name,
+      data: c,
+    }));
   };
 
   const fetchDriver = async () => {
-    try {
-      const res = await fetch(
-        `https://apps.htmp.vn:444/api/resource/List driver?fields=["name","ho_ten"]&filters=[["trang_thai","=","Free"]]`,
-        { headers: authHeader }
-      );
-      const rs = await res.json();
+    const url = makeResourceUrl("List driver", {
+      fields: ["name", "ho_ten"],
+      filters: [["trang_thai", "=", "Free"]],
+    });
 
-      setDriverOpt(
-        (rs.data || []).map((d) => ({
-          value: d.name,
-          label: d.name,
-          data: d,
-        }))
-      );
-    } catch (err) {
-      console.error(err);
-    }
+    const rs = await requestJson(url);
+
+    return (rs.data || []).map((d) => ({
+      value: d.name,
+      label: d.ho_ten ? `${d.name} - ${d.ho_ten}` : d.name,
+      data: d,
+    }));
   };
 
   useEffect(() => {
-    if (open && loTrinh) {
-      setNewCXName(loTrinh);
-      fetchChuyenXe();
-      fetchCar();
-      fetchDriver();
-    }
+    if (!open) return;
+
+    let cancelled = false;
+
+    const loadOptions = async () => {
+      setLoadingOptions(true);
+      resetSelection();
+
+      try {
+        const [chuyenXeOptions, carOptions, driverOptions] = await Promise.all([
+          fetchChuyenXe(),
+          fetchCar(),
+          fetchDriver(),
+        ]);
+
+        if (cancelled) return;
+
+        setChuyenXeOpt(chuyenXeOptions);
+        setCarOpt(carOptions);
+        setDriverOpt(driverOptions);
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Lỗi load dữ liệu điều xe:", err);
+          toast.error("Không tải được dữ liệu điều xe");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingOptions(false);
+        }
+      }
+    };
+
+    loadOptions();
+
+    return () => {
+      cancelled = true;
+    };
   }, [open, tgDieuXe, loTrinh]);
 
-  // ================= SUBMIT =================
-  const handleSubmit = async () => {
-    try {
-      if (ids.length === 0) return toast.error("Không có yêu cầu!");
-      if (!form.bien_so) return toast.error("Chọn xe!");
-      if (!form.ma_tx) return toast.error("Chọn tài xế!");
+  const handleSelectChuyenXe = (selected) => {
+    setSelectedCX(selected);
 
-      const body = {
-        bien_so: form.bien_so,
-        loai_xe: form.loai_xe,
-        ma_tx: form.ma_tx,
-        ho_ten_tx: form.ho_ten_tx,
-        ngay: tgDieuXe,
-        chuyen_xe: selectedCX?.value,
-        ten_chuyen: newCXName,
-        yeu_cau: ids.map((id) => ({
-          link: id,
-        })),
-      };
+    if (selected?.data) {
+      const data = selected.data;
 
-      const res = await fetch(
-        "https://apps.htmp.vn:444/api/method/ql_cong_viec_htmp.api.dieuxe.assign_dieu_xe",
-        {
-          method: "POST",
-          headers: authHeader,
-          body: JSON.stringify(body),
-        }
-      );
+      setNewCXName("");
 
-      if (!res.ok) throw new Error();
+      setForm({
+        bien_so: data.bien_so || "",
+        loai_xe: data.loai_xe || "",
+        ma_tx: data.ma_tx || "",
+        ho_ten_tx: data.ho_ten_tx || "",
+        tg_bd: data.tg_bd || "",
+        tg_kt: data.tg_kt || "",
+      });
 
-      toast.success("Điều xe thành công!");
-      if (onSuccess) {
-        onSuccess();
-      } else {
-        onClose();
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Lỗi xử lý");
+      setSelectedCar({
+        value: data.bien_so || "",
+        label: data.bien_so || "",
+        data: {
+          name: data.bien_so || "",
+          loai_xe: data.loai_xe || "",
+        },
+      });
+
+      setSelectedDriver({
+        value: data.ma_tx || "",
+        label: data.ho_ten_tx
+          ? `${data.ma_tx} - ${data.ho_ten_tx}`
+          : data.ma_tx || "",
+        data: {
+          name: data.ma_tx || "",
+          ho_ten: data.ho_ten_tx || "",
+        },
+      });
+
+      return;
+    }
+
+    resetSelection();
+  };
+
+  const handleSelectCar = (selected) => {
+    const loaiXe = selected?.data?.loai_xe || "";
+    const isKhongCanTaiXe = ["bfast", "hồng thơm", "taxi", "xe ôm"].includes(
+      loaiXe.toLowerCase()
+    );
+    setSelectedCar(selected);
+
+    setForm((prev) => ({
+      ...prev,
+      bien_so: selected?.data?.name || "",
+      loai_xe: loaiXe,
+      ...(isKhongCanTaiXe
+        ? {
+            ma_tx: "",
+            ho_ten_tx: "",
+          }
+        : {}),
+    }));
+
+    if (isKhongCanTaiXe) {
+      setSelectedDriver(null);
     }
   };
 
-  // ================= UI =================
+  const handleSelectDriver = (selected) => {
+    setSelectedDriver(selected);
+
+    setForm((prev) => ({
+      ...prev,
+      ma_tx: selected?.data?.name || "",
+      ho_ten_tx: selected?.data?.ho_ten || "",
+    }));
+  };
+
+  const handleSubmit = async () => {
+    if (submitting) return;
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      toast.error("Không có yêu cầu!");
+      return;
+    }
+
+    if (!form.bien_so) {
+      toast.error("Chọn xe!");
+      return;
+    }
+
+    if (!form.ma_tx && !isNoDriver) {
+      toast.error("Chọn tài xế!");
+      return;
+    }
+
+    if (!selectedCX && !newCXName.trim()) {
+      toast.error("Nhập tên chuyến mới hoặc chọn chuyến có sẵn!");
+      return;
+    }
+
+    if (!form.tg_bd || !form.tg_kt) {
+      toast.error("Nhập thời gian bắt đầu và kết thúc dự kiến");
+      return;
+    }
+
+    const body = {
+      bien_so: form.bien_so,
+      loai_xe: form.loai_xe,
+      ma_tx: form.ma_tx,
+      ho_ten_tx: form.ho_ten_tx,
+      tg_bd: form.tg_bd,
+      tg_kt: form.tg_kt,
+      ngay: tgDieuXe,
+      ten_chuyen: selectedCX ? "" : newCXName.trim(),
+      yeu_cau: ids.map((id) => ({
+        link: id,
+      })),
+    };
+
+    if (selectedCX?.value) {
+      body.chuyen_xe = selectedCX.value;
+    }
+
+    try {
+      setSubmitting(true);
+
+      await requestJson(
+        `${API_BASE}/api/method/ql_cong_viec_htmp.api.dieuxe.assign_dieu_xe`,
+        {
+          method: "POST",
+          body: JSON.stringify(body),
+        }
+      );
+      toast.success("Điều xe thành công!");
+
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        onClose?.();
+      }
+    } catch (err) {
+      console.error("Lỗi xử lý điều xe:", err);
+      toast.error("Lỗi xử lý điều xe");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!open) return null;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40  overflow-y-auto p-2"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-2"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl bg-white rounded-2xl shadow-lg max-h-[90vh] overflow-auto"
+        className="w-full max-w-5xl rounded-2xl bg-white shadow-lg max-h-[90vh] overflow-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* HEADER */}
-        <div className="flex justify-between items-center bg-gradient-to-r from-emerald-500 to-sky-500 px-6 py-4 text-white">
+        <div className="flex items-center justify-between bg-gradient-to-r from-emerald-500 to-sky-500 px-6 py-4 text-white">
           <h2 className="text-xl font-bold">Điều xe</h2>
+
+          <button
+            onClick={onClose}
+            className="rounded-lg px-3 py-1 text-white hover:bg-white/20"
+          >
+            ✕
+          </button>
         </div>
 
-        {/* CONTENT */}
-        <div className="p-2">
-          {/* FORM */}
+        <div className="p-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="flex flex-col">
-              <label className="text-sm font-semibold">Ngày điều xe</label>
+              <label className="mb-1 text-sm font-semibold">Ngày điều xe</label>
               <input
                 type="date"
                 value={tgDieuXe}
                 onChange={(e) => setTgDieuXe(e.target.value)}
-                className="border p-2 rounded"
+                className="rounded border p-2"
               />
             </div>
+
             <div className="flex flex-col">
-              <label className="text-sm font-semibold">Chuyến có sẵn</label>
+              <label className="mb-1 text-sm font-semibold">
+                Chuyến có sẵn
+              </label>
               <Select
                 options={chuyenXeOpt}
                 value={selectedCX}
                 isClearable
+                isLoading={loadingOptions}
                 placeholder="Chọn chuyến có sẵn"
-                onChange={(s) => {
-                  setSelectedCX(s);
-
-                  if (s?.data) {
-                    setNewCXName("");
-                    setForm({
-                      bien_so: s.data.bien_so || "",
-                      loai_xe: s.data.loai_xe || "",
-                      ma_tx: s.data.ma_tx || "",
-                      ho_ten_tx: s.data.ho_ten_tx || "",
-                    });
-
-                    setSelectedCar({
-                      value: s.data.bien_so,
-                      label: s.data.bien_so,
-                      data: {
-                        name: s.data.bien_so,
-                        loai_xe: s.data.loai_xe,
-                      },
-                    });
-
-                    setSelectedDriver({
-                      value: s.data.ma_tx,
-                      label: s.data.ma_tx,
-                      data: {
-                        name: s.data.ma_tx,
-                        ho_ten: s.data.ho_ten_tx,
-                      },
-                    });
-                  } else {
-                    // 🔥 CLEAR → reset lại form
-                    setNewCXName(loTrinh);
-                    setForm({
-                      bien_so: "",
-                      loai_xe: "",
-                      ma_tx: "",
-                      ho_ten_tx: "",
-                    });
-                    setSelectedCar(null);
-                    setSelectedDriver(null);
-                  }
-                }}
+                onChange={handleSelectChuyenXe}
               />
             </div>
 
             <div className="flex flex-col">
-              <label className="text-sm font-semibold">Biển số</label>
+              <label className="mb-1 text-sm font-semibold">Biển số</label>
               <Select
                 options={carOpt}
                 value={selectedCar}
                 isDisabled={!!selectedCX}
+                isLoading={loadingOptions}
+                isClearable
                 placeholder="Chọn xe"
-                onChange={(s) => {
-                  setSelectedCar(s);
-
-                  setForm((p) => ({
-                    ...p,
-                    bien_so: s?.data?.name,
-                    loai_xe: s?.data?.loai_xe,
-                  }));
-                }}
+                onChange={handleSelectCar}
               />
             </div>
 
             <div className="flex flex-col">
-              <label className="text-sm font-semibold">Loại xe</label>
-              <input value={form.loai_xe} readOnly className="border p-2" />
+              <label className="mb-1 text-sm font-semibold">Loại xe</label>
+              <input
+                value={form.loai_xe}
+                readOnly
+                className="rounded border bg-slate-50 p-2"
+              />
             </div>
 
             <div className="flex flex-col">
-              <label className="text-sm font-semibold">Tài xế</label>
+              <label className="mb-1 text-sm font-semibold">Tài xế</label>
               <Select
                 options={driverOpt}
                 value={selectedDriver}
                 isDisabled={!!selectedCX}
+                isLoading={loadingOptions}
+                isClearable
                 placeholder="Chọn tài xế"
-                onChange={(s) => {
-                  setSelectedDriver(s);
-
-                  setForm((p) => ({
-                    ...p,
-                    ma_tx: s?.data?.name,
-                    ho_ten_tx: s?.data?.ho_ten,
-                  }));
-                }}
+                onChange={handleSelectDriver}
               />
             </div>
 
             <div className="flex flex-col">
-              <label className="text-sm font-semibold">Họ tên tài xế</label>
-              <input value={form.ho_ten_tx} readOnly className="border p-2" />
+              <label className="mb-1 text-sm font-semibold">
+                Họ tên tài xế
+              </label>
+              <input
+                value={form.ho_ten_tx}
+                readOnly
+                className="rounded border bg-slate-50 p-2"
+              />
+            </div>
+
+            <div className="flex flex-col">
+              <label className="mb-1 text-sm font-semibold">TG bắt đầu</label>
+              <input
+                type="datetime-local"
+                value={form.tg_bd}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    tg_bd: e.target.value,
+                  }))
+                }
+                className="rounded border p-2"
+              />
+            </div>
+
+            <div className="flex flex-col">
+              <label className="mb-1 text-sm font-semibold">
+                TG kết thúc dự kiến
+              </label>
+              <input
+                type="datetime-local"
+                value={form.tg_kt}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    tg_kt: e.target.value,
+                  }))
+                }
+                className="rounded border p-2"
+              />
             </div>
 
             <div className="flex flex-col md:col-span-2">
-              <label className="text-sm font-semibold">
-                Tên chuyến mới (nếu có)
+              <label className="mb-1 text-sm font-semibold">
+                Tên chuyến mới
               </label>
               <input
-                placeholder="Chuyến mới"
+                placeholder="Nhập tên chuyến mới nếu không chọn chuyến có sẵn"
                 value={newCXName}
                 onChange={(e) => setNewCXName(e.target.value)}
-                className="border p-2 md:col-span-2"
+                className="rounded border p-2"
                 disabled={!!selectedCX}
               />
             </div>
           </div>
         </div>
-        <div className="flex justify-center p-2 gap-2">
+
+        <div className="flex justify-center gap-3 border-t p-4">
           <button
             onClick={handleSubmit}
-            className="bg-blue-500 text-white px-3 py-1 rounded"
+            disabled={submitting}
+            className={`rounded px-4 py-2 text-white ${
+              submitting ? "bg-blue-300" : "bg-blue-500 hover:bg-blue-600"
+            }`}
           >
-            Xác nhận
+            {submitting ? "Đang xử lý..." : "Xác nhận"}
           </button>
+
           <button
             onClick={onClose}
-            className="bg-red-500 text-white px-3 py-1 rounded"
+            disabled={submitting}
+            className="rounded bg-red-500 px-4 py-2 text-white hover:bg-red-600"
           >
             Đóng
           </button>

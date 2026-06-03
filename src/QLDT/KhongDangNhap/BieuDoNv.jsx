@@ -23,7 +23,7 @@ ChartJS.register(
 
 const token = 'token 422e900aa1fee43:d0cc88ed0f4c948';
 // ĐÃ CẬP NHẬT: Thay 'date' bằng 'ngay_bd' để phù hợp với Doctype của bạn
-const CLASS_LIST_URL = "https://apps.htmp.vn:444/api/resource/Bang%20lop%20hoc?fields=[\"name\",\"trang_thai\",\"ngay_bd\"]&limit=1000";
+const CLASS_LIST_URL = "http://apps.htmp.vn:8000/api/resource/Bang%20lop%20hoc?fields=[\"name\",\"trang_thai\",\"ngay_bd\"]&limit=1000";
 
 const MonthlyClassChart = () => {
     const [chartData, setChartData] = useState({ labels: [], datasets: [] });
@@ -144,7 +144,7 @@ const StudentResultPieChart = () => {
             try {
                 // Tạo một mảng các promise để fetch chi tiết từng lớp
                 const detailPromises = filteredClasses.map(lop =>
-                    fetch(`https://apps.htmp.vn:444/api/resource/Bang%20lop%20hoc/${lop.name}`, { headers: { 'Authorization': token } })
+                    fetch(`http://apps.htmp.vn:8000/api/resource/Bang%20lop%20hoc/${lop.name}`, { headers: { 'Authorization': token } })
                         .then(res => {
                             if (!res.ok) throw new Error(`Lỗi khi fetch chi tiết lớp ${lop.name}`);
                             return res.json();

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import Select from "react-select";
 import { toast } from "react-toastify";
 import { cheDoOptions } from "../CheDo";
+import { khuVucOptions } from "./data";
 
 const Add = ({ onClose, onSuccess }) => {
   const [nvOpt, setNvOpt] = useState([]);
@@ -24,7 +25,19 @@ const Add = ({ onClose, onSuccess }) => {
     trang_thai: "",
     list_nghi: [],
     ca_dem: 0,
+    khu_vuc: "",
+    nguoi_tao: "",
   });
+
+  useEffect(() => {
+    const ma_nv = localStorage.getItem("ma_nv") || "";
+    const ho_va_ten = localStorage.getItem("ho_va_ten") || "";
+
+    setFormData((prev) => ({
+      ...prev,
+      nguoi_tao: `${ma_nv} - ${ho_va_ten}`,
+    }));
+  }, []);
 
   // 🟦 AUTO TÍNH TỔNG NGÀY NGHỈ Ở MỘT NƠI DUY NHẤT
   useEffect(() => {
@@ -36,24 +49,24 @@ const Add = ({ onClose, onSuccess }) => {
     let total = 0;
 
     list.forEach((item) => {
+      let rowDays = 0;
+
       if (item.nua_ngay) {
-        total += 0.5;
+        rowDays = 0.5;
       } else if (item.tu_ngay && item.den_ngay) {
         const start = new Date(item.tu_ngay);
         const end = new Date(item.den_ngay);
-        total += (end - start) / 86400000 + 1;
+        rowDays = (end - start) / 86400000 + 1;
+
+        if (caDem === 1) {
+          rowDays = Math.max(rowDays - 1, 0);
+        }
       } else if (item.tu_ngay) {
-        total += 1;
+        rowDays = caDem === 1 ? 0 : 1;
       }
+
+      total += rowDays;
     });
-
-    // Ca đêm chỉ trừ 1 ngày khi nghỉ nguyên ngày / nhiều ngày
-    // Không trừ nếu có nghỉ nửa ngày
-    const hasHalfDay = list.some((item) => item.nua_ngay);
-
-    if (caDem === 1 && !hasHalfDay) {
-      total = Math.max(total - 1, 0);
-    }
 
     return total;
   };
@@ -159,12 +172,20 @@ const Add = ({ onClose, onSuccess }) => {
 
   const calculateRowDays = (row) => {
     if (row.nua_ngay) return 0.5;
+
     if (row.tu_ngay && row.den_ngay) {
       const start = new Date(row.tu_ngay);
       const end = new Date(row.den_ngay);
-      return (end - start) / 86400000 + 1;
+      let days = (end - start) / 86400000 + 1;
+
+      if (formData.ca_dem === 1) {
+        days = Math.max(days - 1, 0);
+      }
+
+      return days;
     }
-    if (row.tu_ngay) return 1;
+
+    if (row.tu_ngay) return formData.ca_dem === 1 ? 0 : 1;
 
     return 0;
   };
@@ -259,41 +280,96 @@ const Add = ({ onClose, onSuccess }) => {
         </div>
 
         {/* LÝ DO + TỔNG NGÀY */}
-        <div className="grid grid-cols-2 gap-2 mb-2">
-          <input
-            name="ly_do"
-            value={formData.ly_do}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, ly_do: e.target.value }))
-            }
-            className="border p-2 rounded"
-            placeholder="Lý do nghỉ"
-          />
-          <input
-            readOnly
-            value={formData.tong_ngay_nghi}
-            className="border p-2 rounded"
-          />
+        <div className="grid grid-cols-3 gap-2 mb-2">
+          <div>
+            <label className="font-medium block mb-1">Lý do nghỉ</label>
+            <input
+              name="ly_do"
+              value={formData.ly_do}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, ly_do: e.target.value }))
+              }
+              className="border p-2 rounded w-full"
+              placeholder="Lý do nghỉ"
+            />
+          </div>
+          <div>
+            <label className="font-medium block mb-1">Tổng ngày nghỉ</label>
+            <input
+              readOnly
+              value={formData.tong_ngay_nghi}
+              className="border p-2 rounded w-full"
+            />
+          </div>
+          <div>
+            <label className="font-medium block mb-1">Khu vực (Sản xuất)</label>
+            <select
+              value={formData.khu_vuc}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  khu_vuc: e.target.value,
+                }))
+              }
+              className="border p-2 rounded w-full"
+            >
+              {khuVucOptions.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* BÀN GIAO */}
         <div className="grid grid-cols-2 gap-2">
-          <input
-            value={formData.ban_giao}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, ban_giao: e.target.value }))
-            }
-            className="border p-2 rounded"
-            placeholder="Bàn giao công việc cho"
-          />
-          <input
-            value={formData.chuc_vu}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, chuc_vu: e.target.value }))
-            }
-            className="border p-2 rounded"
-            placeholder="Chức vụ người bàn giao"
-          />
+          <div>
+            <label className="font-medium block mb-1">Bàn giao công việc</label>
+
+            <Select
+              options={nvOpt}
+              value={
+                nvOpt.find(
+                  (opt) =>
+                    `${opt.data.name} - ${opt.data.ho_va_ten}` ===
+                    formData.ban_giao
+                ) || null
+              }
+              onChange={(selected) => {
+                if (!selected) {
+                  setFormData((prev) => ({
+                    ...prev,
+                    ban_giao: "",
+                    chuc_vu: "",
+                  }));
+                  return;
+                }
+
+                const nv = selected.data;
+
+                setFormData((prev) => ({
+                  ...prev,
+                  ban_giao: `${nv.name} - ${nv.ho_va_ten}`,
+                  chuc_vu: nv.chuc_danh || "",
+                }));
+              }}
+              isClearable
+              placeholder="Chọn người bàn giao"
+            />
+          </div>
+
+          <div>
+            <label className="font-medium block mb-1">
+              Chức vụ người bàn giao
+            </label>
+            <input
+              value={formData.chuc_vu}
+              readOnly
+              className="border p-2 rounded w-full"
+              placeholder="Chức vụ người bàn giao"
+            />
+          </div>
         </div>
 
         {/* LIST NGÀY NGHỈ */}

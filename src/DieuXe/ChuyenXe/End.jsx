@@ -77,7 +77,7 @@ const End = () => {
       }
 
       const res = await axios.get(
-        `${BASE_URL}/Chuyen xe?fields=["name","ten","ctm_dau","ctm_cuoi","bien_so","loai_xe","ma_tx","ho_ten_tx","status","yeu_cau"]&filters=${JSON.stringify(
+        `${BASE_URL}/Chuyen xe?fields=["name","ten","ctm_dau","ctm_cuoi","bien_so","loai_xe","ma_tx","ho_ten_tx","status","yeu_cau","tg_bd","tg_kt"]&filters=${JSON.stringify(
           filters
         )}`,
         {
@@ -188,6 +188,14 @@ const End = () => {
     }
   };
 
+  const formatDateTimeVN = (value) => {
+  if (!value) return "";
+  return new Date(value).toLocaleString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour12: false,
+  });
+};
+
   return (
     <div className="p-2">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
@@ -229,7 +237,8 @@ const End = () => {
                 <div className="font-semibold">{item.ten}</div>
                 <div>🚗 {item.bien_so}</div>
                 <div>👨‍✈️ {item.ho_ten_tx}</div>
-
+                <div>Bắt đầu: {formatDateTimeVN(item.tg_bd)}</div>
+                <div>Kết thúc (dự kiến): {formatDateTimeVN(item.tg_kt)}</div>
                 <Button
                   danger
                   className="mt-2 w-full"
